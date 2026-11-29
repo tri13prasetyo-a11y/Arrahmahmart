@@ -2000,7 +2000,38 @@
             updateCartUI();
             showToast(`Tebus murah "${tm.product_name}" masuk keranjang.`);
         }
+function normalizeImgSrc(val) {
+            if (!val) return '';
+            const str = String(val).trim();
+            if (!str) return '';
+            if (
+                str.startsWith('http://') ||
+                str.startsWith('https://') ||
+                str.startsWith('data:image/') ||
+                str.startsWith('/') ||
+                str.startsWith('./')
+            ) {
+                return str;
+            }
+            if (/^[A-Za-z0-9+/=]{100,}$/.test(str.replace(/\s+/g, ''))) {
+                return `data:image/jpeg;base64,${str.replace(/\s+/g, '')}`;
+            }
+            return str;
+        }
 
+        function getProductImgSrc(p) {
+            if (!p || typeof p !== 'object') return '';
+            return normalizeImgSrc(
+                p.image_url ||
+                p.img ||
+                p.image ||
+                p.img_url ||
+                p.photo_url ||
+                p.foto ||
+                p.gambar ||
+                ''
+            );
+        }
         function renderProductGrid(searchVal = '') {
             const grid = document.getElementById('product-grid');
             if (!grid) return;
@@ -2047,7 +2078,7 @@
                     <div class="bg-white rounded-2xl border border-orange-100 shadow-2xs hover:shadow-md transition overflow-hidden flex flex-col justify-between">
                         <div>
                             <div style="height: ${imgHeight}px;" class="relative bg-orange-50/40 flex items-center justify-center overflow-hidden border-b border-orange-50">
-                                <img src="${p.image_url || ''}" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">
+                                <img src="${getProductImgSrc(p)}" || ''}" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">
                                 ${hasPromo ? `<span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-2xs">-${discountPct}%</span>` : ''}
                                 ${pts > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${pts} Poin</span>` : ''}
                             </div>
