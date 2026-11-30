@@ -917,7 +917,8 @@
         const SUPABASE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        let products = [];
+        let products = data || [];
+saveCatalogCache(products);
         let bundles = [];
         let tebusMurah = [];
         let vouchers = [];
@@ -2032,6 +2033,58 @@ function normalizeImgSrc(val) {
                 ''
             );
         }
+       // === OPTIMASI KECEPATAN AKSES CUSTOMER & KOMPRESI GAMBAR ===
+        const CATALOG_CACHE_KEY = 'arrahmah_catalog_cache_v1';
+
+        function saveCatalogCache(data) {
+            try {
+                if (Array.isArray(data) && data.length) {
+                    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+                        ts: Date.now(),
+                        items: data
+                    }));
+                }
+            } catch (e) {
+                // Abaikan jika penyimpanan browser penuh
+            }
+        }
+
+        function loadCatalogCache() {
+            try {
+                const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                // Berlaku 10 menit sebagai tampilan instan sambil sinkron cloud
+                if (parsed && Array.isArray(parsed.items) && (Date.now() - parsed.ts < 10 * 60 * 1000)) {
+                    return parsed.items;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        // Kompres otomatis file gambar sebelum disimpan agar ukuran database tetap kecil & cepat
+        function compressImageFile(file, maxWidth = 600, quality = 0.72) {
+            return new Promise((resolve) => {
+                if (!file || !file.type.startsWith('image/')) return resolve('');
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = Math.min(1, maxWidth / img.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(ev.target.result || '');
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
         function renderProductGrid(searchVal = '') {
             const grid = document.getElementById('product-grid');
             if (!grid) return;
@@ -2078,7 +2131,7 @@ function normalizeImgSrc(val) {
                     <div class="bg-white rounded-2xl border border-orange-100 shadow-2xs hover:shadow-md transition overflow-hidden flex flex-col justify-between">
                         <div>
                             <div style="height: ${imgHeight}px;" class="relative bg-orange-50/40 flex items-center justify-center overflow-hidden border-b border-orange-50">
-                                <img src="${getProductImgSrc(p)}" || ''}" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">
+                               <img src="${getProductImgSrc(p) || ''}" loading="lazy" decoding="async" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">}" || ''}" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">
                                 ${hasPromo ? `<span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-2xs">-${discountPct}%</span>` : ''}
                                 ${pts > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${pts} Poin</span>` : ''}
                             </div>
