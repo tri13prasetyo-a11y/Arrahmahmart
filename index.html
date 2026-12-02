@@ -430,9 +430,13 @@
                             <button type="button" onclick="savePointSettings()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Aturan Poin</button>
                         </div>
 
-                        <!-- KELOLA VOUCHER -->
+                        <!-- KELOLA VOUCHER (DENGAN MODE EDIT) -->
                         <div id="promo-sec-vouchers" class="bg-white p-4 rounded-2xl border border-sky-200/80 shadow-2xs space-y-3">
-                            <h4 class="font-extrabold text-sm text-sky-900">🎟️ Buat Voucher Diskon</h4>
+                            <div class="flex items-center justify-between">
+                                <h4 id="voucher-form-title" class="font-extrabold text-sm text-sky-900">🎟️ Buat Voucher Diskon</h4>
+                                <button type="button" id="cancel-edit-voucher-btn" onclick="resetVoucherForm()" class="hidden text-rose-600 font-bold hover:underline">Batal Edit</button>
+                            </div>
+                            <input type="hidden" id="edit-voucher-id">
                             <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
                                 <input type="text" id="v-code" placeholder="Kode (HEMAT10)" class="border border-slate-200 rounded-xl px-3 py-2 uppercase">
                                 <select id="v-type" class="border border-slate-200 rounded-xl px-3 py-2 bg-white">
@@ -443,7 +447,7 @@
                                 <input type="number" min="0" id="v-min-spend" placeholder="Min. Belanja (Rp)" class="border border-slate-200 rounded-xl px-3 py-2">
                                 <input type="number" min="1" id="v-quota" placeholder="Kuota Pakai" class="border border-slate-200 rounded-xl px-3 py-2">
                             </div>
-                            <button type="button" onclick="saveVoucherSupabase()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl">+ Tambah Voucher</button>
+                            <button type="button" id="save-voucher-btn" onclick="saveVoucherSupabase()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl">+ Tambah Voucher</button>
                             <div id="admin-vouchers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
                         </div>
 
@@ -514,12 +518,15 @@
                         <div id="admin-requests-list" class="space-y-2"></div>
                     </div>
 
-                    <!-- TAB 7: LAPORAN KEUANGAN -->
+                    <!-- TAB 7: LAPORAN KEUANGAN (DENGAN TOMBOL RESET FILTER) -->
                     <div id="admin-tab-reports" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h3 class="font-extrabold text-sm text-slate-800">💰 Laporan Keuangan &amp; Pelunasan</h3>
-                                <button type="button" onclick="exportReportsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl">📥 Export Excel Laporan</button>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="resetReportFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl">Reset Filter</button>
+                                    <button type="button" onclick="exportReportsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl">📥 Export Excel Laporan</button>
+                                </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 <input type="date" id="report-date-start" onchange="renderAdminReports()" class="border border-slate-200 rounded-xl px-2.5 py-1.5">
@@ -543,10 +550,10 @@
                         <div id="admin-reports-list" class="space-y-2"></div>
                     </div>
 
-                    <!-- TAB 8: PROFIL TOKO -->
+                    <!-- TAB 8: PROFIL TOKO (DENGAN UPLOAD / URL LOGO TOKO) -->
                     <div id="admin-tab-settings" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
-                            <h3 class="font-extrabold text-sm text-slate-800">⚙️ Pengaturan Profil &amp; Rekening Toko</h3>
+                            <h3 class="font-extrabold text-sm text-slate-800">⚙️ Pengaturan Profil, Logo &amp; Rekening Toko</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="font-semibold text-slate-600 block mb-1">Nama Toko</label>
@@ -563,6 +570,14 @@
                                 <div>
                                     <label class="font-semibold text-slate-600 block mb-1">Alamat Lengkap Toko</label>
                                     <input type="text" id="set-store-address" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Link URL Logo Toko (Opsional)</label>
+                                    <input type="text" id="set-store-logo-url" placeholder="https://..." class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Atau Upload Logo Toko (Otomatis Kompres)</label>
+                                    <input type="file" id="set-store-logo-file" accept="image/*" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] bg-slate-50">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="font-semibold text-slate-600 block mb-1">Daftar Rekening Pembayaran (1 baris 1 rekening, otomatis tampil di Checkout)</label>
@@ -704,16 +719,15 @@
 
     <script>
         // ================= KONFIGURASI SUPABASE =================
-       const SUPABASE_URL = "https://oeoskmyvumfwihbrmfkx.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
-        
+        const SUPABASE_URL = "https://oeoskmyvumfwihbrmfkx.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
+
         const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-        const customerAuthClient = sbClient;
 
         // ================= STATE GLOBAL & CACHE KEYS =================
-        const CATALOG_CACHE_KEY = 'arrahmahmart_catalog_cache_v2';
-        const CART_STORAGE_KEY = 'arrahmahmart_cart_v2';
-        const VOUCHER_STORAGE_KEY = 'arrahmahmart_voucher_v2';
+        const CATALOG_CACHE_KEY = 'arrahmahmart_catalog_cache_v3';
+        const CART_STORAGE_KEY = 'arrahmahmart_cart_v3';
+        const VOUCHER_STORAGE_KEY = 'arrahmahmart_voucher_v3';
         const CUSTOMER_PHONE_KEY = 'arrahmahmart_customer_phone';
 
         let products = [];
@@ -728,6 +742,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             store_tagline: 'belanja anda sedekah anda',
             admin_wa: '6281234567890',
             store_address: 'Surabaya, Jawa Timur',
+            logo_url: '',
             bank_accounts: 'Transfer BSI - 7199953748 a.n ArrahmahMart',
             point_min_spend: 50000,
             point_earn_amount: 10,
@@ -803,6 +818,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 appliedVoucher = null;
             }
         }
+
         // ================= CACHE & SINKRONISASI CLOUD =================
         function hydrateFromCache() {
             try {
@@ -818,9 +834,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 }
                 applyStoreSettingsToUI();
                 renderCatalog();
-            } catch (e) {
-                console.warn('Cache lokal dilewati:', e);
-            }
+            } catch (e) {}
         }
 
         function saveCatalogToCache() {
@@ -839,14 +853,23 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
         function applyStoreSettingsToUI() {
             const titleEl = document.getElementById('store-title-display');
             const tagEl = document.getElementById('store-tagline-display');
+            const logoContainer = document.getElementById('header-logo-container');
             const footerName = document.getElementById('footer-store-name');
             const footerAddr = document.getElementById('footer-store-address');
+
             if (titleEl) titleEl.textContent = storeSettings.store_name || 'ArrahmahMart';
             if (tagEl) tagEl.textContent = storeSettings.store_tagline || 'belanja anda sedekah anda';
+            if (logoContainer) {
+                if (storeSettings.logo_url) {
+                    logoContainer.innerHTML = `<img src="${escapeHtml(storeSettings.logo_url)}" alt="Logo Toko" class="w-full h-full object-contain">`;
+                } else {
+                    const initials = (storeSettings.store_name || 'AM').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'AM';
+                    logoContainer.innerHTML = `<span class="text-orange-600 font-extrabold text-xs text-center leading-tight">${escapeHtml(initials)}</span>`;
+                }
+            }
             if (footerName) footerName.textContent = `${storeSettings.store_name || 'ArrahmahMart'} — ${storeSettings.store_tagline || 'Belanja Anda Sedekah Anda'}`;
             if (footerAddr) footerAddr.textContent = storeSettings.store_address || 'Surabaya, Jawa Timur';
 
-            // Sinkronisasi daftar rekening bank admin ke pilihan pembayaran checkout
             const paySelect = document.getElementById('order-payment');
             if (paySelect) {
                 const currentVal = paySelect.value;
@@ -864,13 +887,14 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 }
             }
 
-            // Isi form pengaturan admin jika sedang terbuka
             const setStoreName = document.getElementById('set-store-name');
             if (setStoreName) {
                 setStoreName.value = storeSettings.store_name || '';
                 document.getElementById('set-store-tagline').value = storeSettings.store_tagline || '';
                 document.getElementById('set-admin-wa').value = storeSettings.admin_wa || '';
                 document.getElementById('set-store-address').value = storeSettings.store_address || '';
+                const isBase64Logo = String(storeSettings.logo_url || '').startsWith('data:image');
+                document.getElementById('set-store-logo-url').value = isBase64Logo ? '' : (storeSettings.logo_url || '');
                 document.getElementById('set-bank-accounts').value = storeSettings.bank_accounts || '';
                 document.getElementById('set-point-min-spend').value = Number(storeSettings.point_min_spend || 0);
                 document.getElementById('set-point-earn').value = Number(storeSettings.point_earn_amount || 0);
@@ -881,8 +905,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
         async function syncFromCloud(manual = false) {
             if (!sbClient) return;
             try {
+                const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
                 const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
-                    sbClient.from('products').select('*').order('created_at', { ascending: false }),
+                    sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
                     sbClient.from('vouchers').select('*').order('created_at', { ascending: false }),
                     sbClient.from('bundles').select('*').order('created_at', { ascending: false }),
                     sbClient.from('tebus_murah').select('*').order('created_at', { ascending: false }),
@@ -1076,6 +1101,22 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
         }
 
         // ================= KATALOG & PROMO CUSTOMER =================
+        function getReservedStockInCart(productId) {
+            let total = 0;
+            for (const c of cart) {
+                if ((c.type === 'product' || c.type === 'tebus') && String(c.productId) === String(productId)) {
+                    total += Number(c.qty || 0);
+                } else if (c.type === 'bundle' && Array.isArray(c.items)) {
+                    for (const it of c.items) {
+                        if (String(it.product_id) === String(productId)) {
+                            total += Number(it.qty || 1) * Number(c.qty || 1);
+                        }
+                    }
+                }
+            }
+            return total;
+        }
+
         function setCustomerCategoryFilter(cat) {
             customerCategoryFilter = cat;
             const styles = {
@@ -1147,8 +1188,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 const hasPromo = promoPrice > 0 && promoPrice < normalPrice;
                 const finalPrice = hasPromo ? promoPrice : normalPrice;
                 const stock = Number(p.stock || 0);
-                const inCartQty = cart.filter(c => c.type === 'product' && String(c.productId) === String(p.id)).reduce((s, c) => s + c.qty, 0);
-                const stockMaxed = stock > 0 && inCartQty >= stock;
+                const reservedQty = getReservedStockInCart(p.id);
+                const stockMaxed = stock > 0 && reservedQty >= stock;
                 const variants = String(p.variants || '').split(',').map(v => v.trim()).filter(Boolean);
                 const imgFit = p.img_fit === 'cover' ? 'object-cover' : 'object-contain';
 
@@ -1166,7 +1207,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                                     <span class="font-extrabold text-sm text-orange-600">Rp ${finalPrice.toLocaleString('id-ID')}</span>
                                     ${hasPromo ? `<span class="text-[10px] text-slate-400 line-through">Rp ${normalPrice.toLocaleString('id-ID')}</span>` : ''}
                                 </div>
-                                <p class="text-[10px] ${stock <= 5 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stok: ${stock} pcs ${inCartQty > 0 ? `• Di keranjang: ${inCartQty}` : ''}</p>
+                                <p class="text-[10px] ${stock <= 5 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stok: ${stock} pcs ${reservedQty > 0 ? `• Di keranjang: ${reservedQty}` : ''}</p>
                                 ${variants.length > 0 ? `
                                     <select id="var-select-${escapeHtml(String(p.id))}" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-slate-50">
                                         ${variants.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}
@@ -1183,6 +1224,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 `;
             }).join('');
         }
+
         function renderCustomerVouchers() {
             const container = document.getElementById('customer-vouchers');
             const stripVal = document.getElementById('strip-voucher-value');
@@ -1200,7 +1242,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                     const topV = activeVouchers[0];
                     const labelVal = topV.discount_type === 'percent'
                         ? `Diskon ${topV.discount_value}% (${topV.code})`
-                        : `Potongan Rp ${Number(topV.discount_value).toLocaleString('id-ID')} (${topV.code})`;
+                        : `Potongan Rp ${Number(topV.discount_value || 0).toLocaleString('id-ID')} (${topV.code})`;
                     stripVal.textContent = labelVal;
                     stripSub.textContent = Number(topV.min_spend) > 0
                         ? `Min. belanja Rp ${Number(topV.min_spend).toLocaleString('id-ID')} • ${activeVouchers.length} voucher aktif`
@@ -1232,7 +1274,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                         ${activeVouchers.map(v => {
                             const discText = v.discount_type === 'percent'
                                 ? `Diskon ${v.discount_value}%`
-                                : `Potongan Rp ${Number(v.discount_value).toLocaleString('id-ID')}`;
+                                : `Potongan Rp ${Number(v.discount_value || 0).toLocaleString('id-ID')}`;
                             const minText = Number(v.min_spend) > 0
                                 ? `Min. belanja Rp ${Number(v.min_spend).toLocaleString('id-ID')}`
                                 : 'Tanpa minimal belanja';
@@ -1288,7 +1330,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                             const imgUrl = b.image_url || firstProd?.image_url || '';
                             const outOfStock = items.some(it => {
                                 const prod = products.find(p => String(p.id) === String(it.product_id));
-                                return !prod || Number(prod.stock || 0) < Number(it.qty || 1);
+                                const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
+                                return !prod || available < Number(it.qty || 1);
                             });
 
                             return `
@@ -1299,7 +1342,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <span class="inline-block bg-indigo-100 text-indigo-800 text-[9px] font-bold px-2 py-0.5 rounded-full">Paket Hemat</span>
-                                            <h4 class="font-bold text-xs text-slate-800 line-clamp-1 mt-0.5">${escapeHtml(b.name)}</h4>
+                                            <h4 class="font-bold text-xs text-slate-800 line-clamp-1 mt-0.5">${escapeHtml(b.name || 'Paket Bundling')}</h4>
                                             <p class="text-[10px] text-slate-500 line-clamp-2 mt-0.5">${items.map(it => `${it.qty}x ${escapeHtml(it.name)}`).join(', ')}</p>
                                             <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
                                                 <span class="font-extrabold text-xs sm:text-sm text-indigo-700">Rp ${bundlePrice.toLocaleString('id-ID')}</span>
@@ -1366,8 +1409,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                             const unlockedSets = minSpend <= 0 ? 1 : Math.floor(qualifyingSubtotal / minSpend);
                             const allowedTotal = allowMult ? unlockedSets * maxQty : (unlockedSets >= 1 ? maxQty : 0);
                             const inCartQty = cart.filter(c => c.type === 'tebus' && String(c.tebusId) === String(tm.id)).reduce((s, c) => s + c.qty, 0);
-                            const stockLeft = prod ? Number(prod.stock || 0) : 0;
-                            const canTake = stockLeft > inCartQty && allowedTotal > inCartQty;
+                            const remainingPhysicalStock = prod ? Math.max(0, Number(prod.stock || 0) - getReservedStockInCart(prod.id)) : 0;
+                            const canTake = remainingPhysicalStock > 0 && allowedTotal > inCartQty;
                             const kurangBelanja = Math.max(0, minSpend - qualifyingSubtotal);
 
                             return `
@@ -1386,12 +1429,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                                                 ${Number(tm.normal_price) > Number(tm.tebus_price) ? `<span class="text-[10px] text-slate-400 line-through">Rp ${Number(tm.normal_price).toLocaleString('id-ID')}</span>` : ''}
                                             </div>
                                             <p class="text-[10px] text-slate-500 mt-0.5">
-                                                ${stockLeft <= 0 ? 'Stok habis' : allowedTotal > 0 ? `Kuota Anda: ${inCartQty}/${allowedTotal} pcs` : `Kurang belanja Rp ${kurangBelanja.toLocaleString('id-ID')}`}
+                                                ${Number(prod?.stock || 0) <= 0 ? 'Stok habis' : allowedTotal > 0 ? `Kuota Anda: ${inCartQty}/${allowedTotal} pcs` : `Kurang belanja Rp ${kurangBelanja.toLocaleString('id-ID')}`}
                                             </p>
                                         </div>
                                     </div>
                                     <button type="button" onclick="addTebusToCart('${escapeHtml(String(tm.id))}')" ${canTake ? '' : 'disabled'} class="w-full ${canTake ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'} text-[11px] font-bold py-1.5 rounded-xl transition">
-                                        ${stockLeft <= 0 ? 'Stok Habis' : canTake ? '+ Tebus Sekarang' : allowedTotal > 0 ? 'Kuota Maksimal Tercapai' : 'Belanja Dulu untuk Buka'}
+                                        ${Number(prod?.stock || 0) <= 0 ? 'Stok Habis' : canTake ? '+ Tebus Sekarang' : allowedTotal > 0 ? 'Kuota Maksimal Tercapai' : 'Belanja Dulu untuk Buka'}
                                     </button>
                                 </div>
                             `;
@@ -1457,6 +1500,35 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             return matched ? matched.pr : basePrice;
         }
 
+        function syncTebusQuotaInCart() {
+            const { qualifyingSubtotal } = getTebusEligibility();
+            let adjusted = false;
+            for (let i = cart.length - 1; i >= 0; i--) {
+                const item = cart[i];
+                if (item.type !== 'tebus') continue;
+                const tm = tebusMurahList.find(x => String(x.id) === String(item.tebusId));
+                if (!tm || tm.is_active === false) {
+                    cart.splice(i, 1);
+                    adjusted = true;
+                    continue;
+                }
+                const minSpend = Number(tm.min_spend || 0);
+                const maxQty = Math.max(1, Number(tm.max_qty || 1));
+                const unlockedSets = minSpend <= 0 ? 1 : Math.floor(qualifyingSubtotal / minSpend);
+                const allowedTotal = tm.allow_multiple !== false ? unlockedSets * maxQty : (unlockedSets >= 1 ? maxQty : 0);
+                if (allowedTotal <= 0) {
+                    cart.splice(i, 1);
+                    adjusted = true;
+                } else if (item.qty > allowedTotal) {
+                    item.qty = allowedTotal;
+                    adjusted = true;
+                }
+            }
+            if (adjusted) {
+                showToast('Kuota item Tebus Murah disesuaikan otomatis mengikuti total belanja reguler.');
+            }
+        }
+
         function addProductToCart(productId) {
             const prod = products.find(p => String(p.id) === String(productId));
             if (!prod) return;
@@ -1465,8 +1537,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             const variant = varEl ? varEl.value : '';
             const key = `prod_${prod.id}_${variant}`;
 
-            const totalSameProdInCart = cart.filter(c => c.type === 'product' && String(c.productId) === String(prod.id)).reduce((s, c) => s + c.qty, 0);
-            if (totalSameProdInCart >= stock) {
+            if (getReservedStockInCart(prod.id) >= stock) {
                 showToast(`Stok "${prod.name}" hanya tersedia ${stock} pcs.`, true);
                 return;
             }
@@ -1498,19 +1569,18 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             if (!b) return;
             const items = Array.isArray(b.items) ? b.items : [];
             const existing = cart.find(c => c.type === 'bundle' && String(c.bundleId) === String(b.id));
-            const nextQty = (existing ? existing.qty : 0) + 1;
 
             for (const it of items) {
                 const prod = products.find(p => String(p.id) === String(it.product_id));
-                const needed = Number(it.qty || 1) * nextQty;
-                if (!prod || Number(prod.stock || 0) < needed) {
+                const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
+                if (!prod || available < Number(it.qty || 1)) {
                     showToast(`Stok produk "${it.name}" tidak mencukupi untuk paket ini.`, true);
                     return;
                 }
             }
 
             if (existing) {
-                existing.qty = nextQty;
+                existing.qty += 1;
             } else {
                 cart.push({
                     key: `bundle_${b.id}`,
@@ -1546,7 +1616,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 showToast('Kuota tebus murah Anda sudah maksimal untuk nominal belanja saat ini.', true);
                 return;
             }
-            if (!prod || Number(prod.stock || 0) < nextQty) {
+            const available = Number(prod?.stock || 0) - getReservedStockInCart(tm.product_id);
+            if (!prod || available < 1) {
                 showToast('Stok produk tebus murah tidak mencukupi.', true);
                 return;
             }
@@ -1582,8 +1653,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             } else if (delta > 0) {
                 if (item.type === 'product') {
                     const prod = products.find(p => String(p.id) === String(item.productId));
-                    const totalOther = cart.filter(c => c.type === 'product' && String(c.productId) === String(item.productId) && c.key !== key).reduce((s, c) => s + c.qty, 0);
-                    if (!prod || (totalOther + nextQty) > Number(prod.stock || 0)) {
+                    const available = Number(prod?.stock || 0) - getReservedStockInCart(item.productId);
+                    if (!prod || available < 1) {
                         showToast('Jumlah sudah mencapai batas stok produk.', true);
                         return;
                     }
@@ -1593,7 +1664,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                     const items = Array.isArray(item.items) ? item.items : [];
                     for (const it of items) {
                         const prod = products.find(p => String(p.id) === String(it.product_id));
-                        if (!prod || Number(prod.stock || 0) < Number(it.qty || 1) * nextQty) {
+                        const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
+                        if (!prod || available < Number(it.qty || 1)) {
                             showToast(`Stok "${it.name}" tidak cukup untuk menambah paket.`, true);
                             return;
                         }
@@ -1607,7 +1679,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                     const maxQty = Math.max(1, Number(tm?.max_qty || 1));
                     const unlockedSets = minSpend <= 0 ? 1 : Math.floor(qualifyingSubtotal / minSpend);
                     const allowedTotal = tm?.allow_multiple !== false ? unlockedSets * maxQty : (unlockedSets >= 1 ? maxQty : 0);
-                    if (nextQty > allowedTotal || !prod || nextQty > Number(prod.stock || 0)) {
+                    const available = Number(prod?.stock || 0) - getReservedStockInCart(item.productId);
+                    if (nextQty > allowedTotal || !prod || available < 1) {
                         showToast('Kuota atau stok tebus murah sudah maksimal.', true);
                         return;
                     }
@@ -1621,6 +1694,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 }
             }
 
+            syncTebusQuotaInCart();
             saveCartState();
             updateCartUI();
             renderCatalog();
@@ -1628,7 +1702,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
 
         function calculateCartTotals() {
             const subtotal = cart.reduce((sum, c) => sum + (Number(c.price || 0) * Number(c.qty || 1)), 0);
-            // Syarat minimal belanja voucher mengecualikan barang tebus murah
             const voucherEligibleSubtotal = cart
                 .filter(c => c.type !== 'tebus')
                 .reduce((sum, c) => sum + (Number(c.price || 0) * Number(c.qty || 1)), 0);
@@ -1847,50 +1920,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                     points_earned: totals.totalEarnedPoints,
                     total_amount: totals.grandTotal,
                     payment_method: payment,
-                    payment_status: 'Belum Lunas',
-                    status: 'Menunggu Konfirmasi',
                     note
                 };
 
-                const { error } = await sbClient.from('orders').insert([orderPayload]);
+                const { error } = await sbClient.rpc('submit_order_safe', { p_order: orderPayload });
                 if (error) throw error;
 
-                // Kurangi stok produk secara aman
-                for (const c of cart) {
-                    if (c.type === 'product' || c.type === 'tebus') {
-                        const prod = products.find(p => String(p.id) === String(c.productId));
-                        if (prod) {
-                            const newStock = Math.max(0, Number(prod.stock || 0) - Number(c.qty || 1));
-                            await sbClient.from('products').update({ stock: newStock }).eq('id', prod.id);
-                        }
-                    } else if (c.type === 'bundle' && Array.isArray(c.items)) {
-                        for (const it of c.items) {
-                            const prod = products.find(p => String(p.id) === String(it.product_id));
-                            if (prod) {
-                                const newStock = Math.max(0, Number(prod.stock || 0) - (Number(it.qty || 1) * Number(c.qty || 1)));
-                                await sbClient.from('products').update({ stock: newStock }).eq('id', prod.id);
-                            }
-                        }
-                    }
-                }
-
-                // Update kuota voucher jika dipakai
-                if (appliedVoucher && totals.voucherDiscount > 0) {
-                    await sbClient.from('vouchers')
-                        .update({ used_count: Number(appliedVoucher.used_count || 0) + 1 })
-                        .eq('id', appliedVoucher.id);
-                }
-
-                // Update atau buat data pelanggan & potong poin jika dipakai
-                const { data: existingCust } = await sbClient.from('customers').select('*').eq('phone', phone).maybeSingle();
-                if (existingCust) {
-                    const updatedPts = Math.max(0, Number(existingCust.points || 0) - totals.pointsUsed);
-                    await sbClient.from('customers').update({ name, address, points: updatedPts }).eq('id', existingCust.id);
-                } else {
-                    await sbClient.from('customers').insert([{ name, phone, address, points: 0 }]);
-                }
-
-                // Susun pesan WhatsApp ke Admin
                 const waText = [
                     `Assalamu'alaikum *${storeSettings.store_name || 'ArrahmahMart'}*, saya ingin memesan:`,
                     `Kode Order: *#${orderCode}*`,
@@ -1988,7 +2023,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             }
         }
 
-        // ================= KOMPRESI GAMBAR HEMAT KUOTA (FASE 4) =================
+        // ================= KOMPRESI GAMBAR HEMAT KUOTA =================
         function compressImageFile(file, maxWidth = 420, quality = 0.68) {
             return new Promise((resolve, reject) => {
                 if (!file) return resolve('');
@@ -2047,7 +2082,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 }
                 const emailLabel = document.getElementById('admin-logged-email');
                 if (emailLabel) emailLabel.textContent = user.email;
-                await syncAdminPrivateTables();
+                await syncFromCloud(false);
             } else {
                 isAdminLoggedIn = false;
                 if (loginBox) loginBox.classList.remove('hidden');
@@ -2156,7 +2191,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             const badge = document.getElementById('admin-pending-badge');
             if (badge) badge.textContent = pendingCount;
 
-            // Produk Terlaris
             const topList = document.getElementById('top-products-list');
             if (topList) {
                 const sortedTop = Object.entries(productSalesMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -2170,7 +2204,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                     `).join('');
             }
 
-            // Grafik 7 Hari Terakhir
             const canvas = document.getElementById('sales-chart');
             if (canvas && window.Chart) {
                 const labels = [];
@@ -2271,7 +2304,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 showToast('Gagal memperbarui status pesanan.', true);
                 return;
             }
-            // Berikan poin otomatis ketika status berubah menjadi Selesai
             if (ord && newStatus === 'Selesai' && prevStatus !== 'Selesai' && Number(ord.points_earned || 0) > 0) {
                 const { data: cust } = await sbClient.from('customers').select('*').eq('phone', ord.customer_phone).maybeSingle();
                 if (cust) {
@@ -2284,7 +2316,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             await syncAdminPrivateTables();
         }
 
-        // ================= CRUD PRODUK ADMIN (ANTI HAPUS GAMBAR LAMA) =================
+        // ================= CRUD PRODUK ADMIN =================
         function renderAdminProducts() {
             const listEl = document.getElementById('admin-products-list');
             const countEl = document.getElementById('admin-prod-count');
@@ -2460,34 +2492,34 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
 
         // ================= KELOLA PROMO ADMIN (VOUCHER, BUNDLING, TEBUS MURAH) =================
         function renderAdminPromos() {
-            // Dropdown produk untuk Bundling & Tebus Murah
             const prodOpts = products.map(p => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (Rp ${Number(p.price).toLocaleString('id-ID')})</option>`).join('');
             const bSelect = document.getElementById('b-item-prod-select');
             const tmSelect = document.getElementById('tm-prod-select');
             if (bSelect) bSelect.innerHTML = prodOpts;
             if (tmSelect) tmSelect.innerHTML = prodOpts;
 
-            // Daftar Voucher
             const vList = document.getElementById('admin-vouchers-list');
             if (vList) {
                 vList.innerHTML = vouchers.map(v => `
                     <div class="border border-sky-200 rounded-xl p-2.5 flex justify-between items-center bg-sky-50/40">
-                        <div>
-                            <p class="font-extrabold text-sky-900">${escapeHtml(v.code)} • ${v.discount_type === 'percent' ? v.discount_value + '%' : 'Rp ' + Number(v.discount_value).toLocaleString('id-ID')}</p>
+                        <div class="min-w-0 pr-2">
+                            <p class="font-extrabold text-sky-900 truncate">${escapeHtml(v.code)} • ${v.discount_type === 'percent' ? Number(v.discount_value || 0) + '%' : 'Rp ' + Number(v.discount_value || 0).toLocaleString('id-ID')}</p>
                             <p class="text-[10px] text-slate-500">Min: Rp ${Number(v.min_spend || 0).toLocaleString('id-ID')} • Terpakai: ${v.used_count || 0}/${v.quota || '∞'}</p>
                         </div>
-                        <button type="button" onclick="deleteVoucherSupabase('${escapeHtml(String(v.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button type="button" onclick="startEditVoucher('${escapeHtml(String(v.id))}')" class="text-sky-700 font-bold">Edit</button>
+                            <button type="button" onclick="deleteVoucherSupabase('${escapeHtml(String(v.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                        </div>
                     </div>
                 `).join('');
             }
 
-            // Daftar Bundling
             const bList = document.getElementById('admin-bundles-list');
             if (bList) {
                 bList.innerHTML = bundles.map(b => `
                     <div class="border border-indigo-200 rounded-xl p-2.5 flex justify-between items-center bg-indigo-50/40">
                         <div class="min-w-0 pr-2">
-                            <p class="font-extrabold text-indigo-950 truncate">${escapeHtml(b.name)}</p>
+                            <p class="font-extrabold text-indigo-950 truncate">${escapeHtml(b.name || 'Paket Bundling')}</p>
                             <p class="text-[10px] text-slate-600">Rp ${Number(b.bundle_price || 0).toLocaleString('id-ID')} • ${(b.items || []).length} item</p>
                         </div>
                         <div class="flex gap-1.5 shrink-0">
@@ -2498,7 +2530,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 `).join('');
             }
 
-            // Daftar Tebus Murah
             const tmList = document.getElementById('admin-tebus-list');
             if (tmList) {
                 tmList.innerHTML = tebusMurahList.map(tm => `
@@ -2532,7 +2563,34 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             await syncFromCloud(false);
         }
 
+        function startEditVoucher(id) {
+            const v = vouchers.find(x => String(x.id) === String(id));
+            if (!v) return;
+            document.getElementById('edit-voucher-id').value = v.id;
+            document.getElementById('voucher-form-title').textContent = `✏️ Edit Voucher: ${v.code}`;
+            document.getElementById('cancel-edit-voucher-btn').classList.remove('hidden');
+            document.getElementById('save-voucher-btn').textContent = '💾 Simpan Perubahan Voucher';
+            document.getElementById('v-code').value = v.code || '';
+            document.getElementById('v-type').value = v.discount_type || 'nominal';
+            document.getElementById('v-value').value = Number(v.discount_value || 0);
+            document.getElementById('v-min-spend').value = Number(v.min_spend || 0);
+            document.getElementById('v-quota').value = v.quota ?? '';
+        }
+
+        function resetVoucherForm() {
+            document.getElementById('edit-voucher-id').value = '';
+            document.getElementById('voucher-form-title').textContent = '🎟️ Buat Voucher Diskon';
+            document.getElementById('cancel-edit-voucher-btn').classList.add('hidden');
+            document.getElementById('save-voucher-btn').textContent = '+ Tambah Voucher';
+            ['v-code', 'v-value', 'v-min-spend', 'v-quota'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            document.getElementById('v-type').value = 'nominal';
+        }
+
         async function saveVoucherSupabase() {
+            const editId = document.getElementById('edit-voucher-id').value;
             const code = document.getElementById('v-code').value.trim().toUpperCase();
             const discount_type = document.getElementById('v-type').value;
             const discount_value = Math.max(0, Number(document.getElementById('v-value').value || 0));
@@ -2543,15 +2601,16 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 showToast('Kode voucher dan nilai potongan wajib diisi.', true);
                 return;
             }
-            const { error } = await sbClient.from('vouchers').insert([{
-                code, discount_type, discount_value, min_spend, quota, used_count: 0, is_active: true
-            }]);
+            const payload = { code, discount_type, discount_value, min_spend, quota, is_active: true };
+            const { error } = editId
+                ? await sbClient.from('vouchers').update(payload).eq('id', editId)
+                : await sbClient.from('vouchers').insert([{ ...payload, used_count: 0 }]);
             if (error) {
-                showToast('Gagal menambah voucher: ' + error.message, true);
+                showToast('Gagal menyimpan voucher: ' + error.message, true);
                 return;
             }
-            ['v-code', 'v-value', 'v-min-spend', 'v-quota'].forEach(id => document.getElementById(id).value = '');
-            showToast('Voucher berhasil ditambahkan!');
+            resetVoucherForm();
+            showToast(editId ? 'Voucher berhasil diperbarui!' : 'Voucher berhasil ditambahkan!');
             await syncFromCloud(false);
         }
 
@@ -2587,7 +2646,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
             const b = bundles.find(x => String(x.id) === String(id));
             if (!b) return;
             document.getElementById('edit-bundle-id').value = b.id;
-            document.getElementById('bundle-form-title').textContent = `✏️ Edit Bundling: ${b.name}`;
+            document.getElementById('bundle-form-title').textContent = `✏️ Edit Bundling: ${b.name || 'Paket'}`;
             document.getElementById('cancel-edit-bundle-btn').classList.remove('hidden');
             document.getElementById('b-name').value = b.name || '';
             document.getElementById('b-price').value = Number(b.bundle_price || 0);
@@ -2743,21 +2802,51 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 list.innerHTML = `<div class="bg-white p-5 rounded-2xl text-center text-slate-400">Belum ada request produk.</div>`;
                 return;
             }
-            list.innerHTML = productRequests.map(r => `
-                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex justify-between items-center gap-2">
-                    <div>
-                        <p class="font-extrabold text-slate-800">${escapeHtml(r.product_name)}</p>
-                        <p class="text-[11px] text-slate-500">Peminta: ${escapeHtml(r.customer_name)} (${escapeHtml(r.customer_phone)}) • ${escapeHtml(r.note || '-')}</p>
+            list.innerHTML = productRequests.map(r => {
+                const isDone = r.status === 'Tersedia';
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="font-extrabold text-slate-800">${escapeHtml(r.product_name)}</p>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(r.status || 'Menunggu')}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Peminta: ${escapeHtml(r.customer_name)} (${escapeHtml(r.customer_phone)}) • ${escapeHtml(r.note || '-')}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="toggleProductRequestStatus('${escapeHtml(String(r.id))}', '${escapeHtml(r.status || 'Menunggu')}')" class="bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1 rounded-lg">
+                                ${isDone ? 'Tandai Menunggu' : 'Tandai Tersedia'}
+                            </button>
+                            <button type="button" onclick="deleteProductRequest('${escapeHtml(String(r.id))}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">Hapus</button>
+                        </div>
                     </div>
-                    <button type="button" onclick="deleteProductRequest('${escapeHtml(String(r.id))}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">Hapus</button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
+        }
+
+        async function toggleProductRequestStatus(id, currentStatus) {
+            const nextStatus = currentStatus === 'Tersedia' ? 'Menunggu' : 'Tersedia';
+            const { error } = await sbClient.from('product_requests').update({ status: nextStatus }).eq('id', id);
+            if (error) {
+                showToast('Gagal mengubah status request.', true);
+                return;
+            }
+            showToast(`Status request diubah menjadi ${nextStatus}.`);
+            await syncAdminPrivateTables();
         }
 
         async function deleteProductRequest(id) {
             await sbClient.from('product_requests').delete().eq('id', id);
             showToast('Request produk dihapus.');
             await syncAdminPrivateTables();
+        }
+
+        function resetReportFilters() {
+            document.getElementById('report-date-start').value = '';
+            document.getElementById('report-date-end').value = '';
+            document.getElementById('report-payment-filter').value = 'all';
+            document.getElementById('report-status-filter').value = 'all';
+            renderAdminReports();
         }
 
         function getFilteredReportOrders() {
@@ -2828,12 +2917,22 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
         }
 
         async function saveStoreSettings() {
+            const logoUrlInput = document.getElementById('set-store-logo-url').value.trim();
+            const logoFileInput = document.getElementById('set-store-logo-file').files[0];
+            let logo_url = storeSettings.logo_url || '';
+            if (logoFileInput) {
+                logo_url = await compressImageFile(logoFileInput, 220, 0.78);
+            } else if (logoUrlInput) {
+                logo_url = logoUrlInput;
+            }
+
             const payload = {
                 ...storeSettings,
                 store_name: document.getElementById('set-store-name').value.trim() || 'ArrahmahMart',
                 store_tagline: document.getElementById('set-store-tagline').value.trim(),
                 admin_wa: normalizeIdPhone(document.getElementById('set-admin-wa').value),
                 store_address: document.getElementById('set-store-address').value.trim(),
+                logo_url,
                 bank_accounts: document.getElementById('set-bank-accounts').value.trim()
             };
             const { error } = storeSettings.id
@@ -2843,7 +2942,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
                 showToast('Gagal menyimpan pengaturan toko: ' + error.message, true);
                 return;
             }
-            showToast('Profil & rekening toko berhasil diperbarui!');
+            document.getElementById('set-store-logo-file').value = '';
+            showToast('Profil, logo & rekening toko berhasil diperbarui!');
             await syncFromCloud(false);
         }
 
