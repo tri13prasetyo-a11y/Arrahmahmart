@@ -74,25 +74,25 @@
             <div id="customer-order-notice" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-900 p-3.5 rounded-2xl shadow-xs text-xs space-y-2"></div>
             <div id="cloud-status-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-950 p-3 rounded-2xl shadow-xs text-xs space-y-1"></div>
 
-            <!-- 1. BARIS KATEGORI HORIZONTAL SATU BARIS -->
-            <div class="bg-white/95 backdrop-blur-xs px-2.5 py-2 rounded-2xl shadow-xs border border-orange-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-                <button type="button" onclick="setCustomerCategoryFilter('all')" id="cat-pill-all" class="bg-orange-600 text-white px-3.5 py-2 rounded-xl font-bold shrink-0 flex items-center gap-1.5 shadow-2xs transition">
-                    <span>🗂️</span><span>Semua Kategori</span>
+           <!-- 1. BARIS KATEGORI HORIZONTAL SATU BARIS (UKURAN LEBIH BESAR & WARNA BERBEDA) -->
+            <div class="bg-white/95 backdrop-blur-xs p-3 rounded-2xl shadow-xs border border-orange-100 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs sm:text-sm">
+                <button type="button" onclick="setCustomerCategoryFilter('all')" id="cat-pill-all" class="bg-orange-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-orange-300 transition">
+                    <span class="text-base">🗂️</span><span>Semua Kategori</span>
                 </button>
-                <button type="button" onclick="setCustomerCategoryFilter('diskon')" id="cat-pill-diskon" class="bg-orange-50/70 hover:bg-orange-100/80 text-slate-700 px-3 py-2 rounded-xl font-semibold shrink-0 flex items-center gap-1.5 transition">
-                    <span>🔥</span><span>Promo &amp; Diskon</span>
+                <button type="button" onclick="setCustomerCategoryFilter('diskon')" id="cat-pill-diskon" class="bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition">
+                    <span class="text-base">🔥</span><span>Promo &amp; Diskon</span>
                 </button>
-                <button type="button" onclick="setCustomerCategoryFilter('bundle')" id="cat-pill-bundle" class="bg-orange-50/70 hover:bg-orange-100/80 text-slate-700 px-3 py-2 rounded-xl font-semibold shrink-0 flex items-center gap-1.5 transition">
-                    <span>📦</span><span>Paket Bundling</span>
+                <button type="button" onclick="setCustomerCategoryFilter('bundle')" id="cat-pill-bundle" class="bg-violet-100 hover:bg-violet-200 text-violet-800 border border-violet-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition">
+                    <span class="text-base">📦</span><span>Paket Bundling</span>
                 </button>
-                <button type="button" onclick="setCustomerCategoryFilter('tebus')" id="cat-pill-tebus" class="bg-orange-50/70 hover:bg-orange-100/80 text-slate-700 px-3 py-2 rounded-xl font-semibold shrink-0 flex items-center gap-1.5 transition">
-                    <span>⚡</span><span>Tebus Murah</span>
+                <button type="button" onclick="setCustomerCategoryFilter('tebus')" id="cat-pill-tebus" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition">
+                    <span class="text-base">⚡</span><span>Tebus Murah</span>
                 </button>
-                <button type="button" onclick="setCustomerCategoryFilter('voucher')" id="cat-pill-voucher" class="bg-orange-50/70 hover:bg-orange-100/80 text-slate-700 px-3 py-2 rounded-xl font-semibold shrink-0 flex items-center gap-1.5 transition">
-                    <span>🎟️</span><span>Voucher</span>
+                <button type="button" onclick="setCustomerCategoryFilter('voucher')" id="cat-pill-voucher" class="bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition">
+                    <span class="text-base">🎟️</span><span>Voucher</span>
                 </button>
-                <button type="button" onclick="openProductRequestModal()" class="bg-amber-50 hover:bg-amber-100 text-orange-800 border border-amber-200 px-3 py-2 rounded-xl font-bold shrink-0 flex items-center gap-1.5 transition ml-auto">
-                    <span>📝</span><span>Request Produk</span>
+                <button type="button" onclick="openProductRequestModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 border border-amber-500 px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-2xs transition ml-auto">
+                    <span class="text-base">📝</span><span>Request Produk</span>
                 </button>
             </div>
 
@@ -1609,17 +1609,34 @@
         }
 
         // ================= HALAMAN CUSTOMER & POIN/VOUCHER STRIP =================
-        function setCustomerCategoryFilter(cat) {
+     function setCustomerCategoryFilter(cat) {
             currentCategoryFilter = cat || 'all';
-            const keys = ['all', 'diskon', 'bundle', 'tebus', 'voucher'];
-            keys.forEach(k => {
+            const themeMap = {
+                all: {
+                    active: 'bg-orange-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-orange-300 transition',
+                    idle: 'bg-orange-100 hover:bg-orange-200 text-orange-800 border border-orange-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition'
+                },
+                diskon: {
+                    active: 'bg-rose-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-rose-300 transition',
+                    idle: 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition'
+                },
+                bundle: {
+                    active: 'bg-violet-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-violet-300 transition',
+                    idle: 'bg-violet-100 hover:bg-violet-200 text-violet-800 border border-violet-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition'
+                },
+                tebus: {
+                    active: 'bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-emerald-300 transition',
+                    idle: 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition'
+                },
+                voucher: {
+                    active: 'bg-sky-600 text-white px-4 py-2.5 rounded-xl font-extrabold shrink-0 flex items-center gap-2 shadow-sm ring-2 ring-sky-300 transition',
+                    idle: 'bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-200 px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 transition'
+                }
+            };
+            Object.keys(themeMap).forEach(k => {
                 const btn = document.getElementById('cat-pill-' + k);
                 if (!btn) return;
-                if (k === currentCategoryFilter) {
-                    btn.className = 'bg-orange-600 text-white px-3.5 py-2 rounded-xl font-bold shrink-0 flex items-center gap-1.5 shadow-2xs transition';
-                } else {
-                    btn.className = 'bg-orange-50/70 hover:bg-orange-100/80 text-slate-700 px-3 py-2 rounded-xl font-semibold shrink-0 flex items-center gap-1.5 transition';
-                }
+                btn.className = k === currentCategoryFilter ? themeMap[k].active : themeMap[k].idle;
             });
             renderCatalog();
         }
@@ -1705,7 +1722,6 @@
             const { error } = await customerAuthClient.auth.signInWithOtp({ phone: '+' + cleanPhone, options: { channel: 'sms' } });
             if (btn) { btn.disabled = false; btn.textContent = 'Lanjutkan & Cek Akun WA'; }
             if (error) {
-                console.warn('[ArrahmahMart] SMS OTP belum aktif, gunakan sesi nomor WA lokal:', error.message);
                 setActiveCustomerPhone(cleanPhone);
                 verifiedCustomerPhone = cleanPhone;
                 closeCustomerAuthModal();
@@ -1731,7 +1747,6 @@
             const { data, error } = await customerAuthClient.auth.verifyOtp({ phone: '+' + cleanPhone, token, type: 'sms' });
             if (btn) { btn.disabled = false; btn.textContent = 'Verifikasi dan Lanjutkan'; }
             if (error || !data?.user) {
-                console.error('[ArrahmahMart] OTP customer tidak valid:', error);
                 return setCustomerAuthMessage('Verifikasi belum berhasil. Periksa kode OTP dan coba lagi.', true);
             }
             verifiedCustomerPhone = normalizePhone(data.user.phone || cleanPhone);
@@ -1745,8 +1760,7 @@
         }
 
         async function restoreCustomerSession() {
-            const { data, error } = await customerAuthClient.auth.getSession();
-            if (error) console.warn('[ArrahmahMart] Sesi customer tidak dapat dipulihkan:', error);
+            const { data } = await customerAuthClient.auth.getSession();
             const user = data?.session?.user;
             verifiedCustomerPhone = user?.phone ? normalizePhone(user.phone) : getActiveCustomerPhone();
             if (user?.phone) {
@@ -1888,22 +1902,25 @@
             const activeVouchers = vouchers.filter(v => (Number(v.max_uses) || 0) > (Number(v.used_count) || 0));
             if (!activeVouchers.length) {
                 el.innerHTML = currentCategoryFilter === 'voucher'
-                    ? `<div class="bg-white p-4 rounded-2xl border border-orange-100 text-xs text-slate-500 text-center">Belum ada voucher belanja aktif saat ini.</div>`
+                    ? `<div class="bg-sky-50 p-4 rounded-2xl border-2 border-dashed border-sky-300 text-xs text-sky-700 text-center font-semibold">Belum ada voucher belanja aktif saat ini.</div>`
                     : '';
                 return;
             }
             el.innerHTML = `
-                <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-2xs space-y-2">
-                    <h4 class="font-extrabold text-xs sm:text-sm text-orange-700">🎟️ Voucher Belanja Tersedia (Berlaku Kelipatan)</h4>
+                <div class="bg-gradient-to-r from-sky-50 via-blue-50/80 to-cyan-50 p-4 rounded-2xl border-2 border-dashed border-sky-300 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-extrabold text-xs sm:text-sm text-sky-900 flex items-center gap-1.5"><span>🎟️</span><span>Kupon Voucher Belanja (Berlaku Kelipatan)</span></h4>
+                        <span class="bg-sky-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">KLAIM KODE</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                         ${activeVouchers.map(v => `
-                            <div class="border border-dashed border-orange-300 bg-orange-50/50 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                            <div class="relative border-2 border-dashed border-sky-400 bg-white rounded-xl p-3 flex items-center justify-between gap-2 shadow-2xs">
                                 <div class="min-w-0">
-                                    <span class="font-extrabold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md">${escapeHtml(v.code)}</span>
-                                    <p class="font-bold text-slate-800 mt-1 truncate">${escapeHtml(v.name || 'Voucher Diskon')}</p>
-                                    <p class="text-[10px] text-slate-500">Potongan ${formatRupiah(v.discount_amount)} / kelipatan ${formatRupiah(v.min_spend)}</p>
+                                    <span class="font-extrabold text-sky-800 bg-sky-100 border border-sky-200 px-2.5 py-0.5 rounded-md tracking-wider">${escapeHtml(v.code)}</span>
+                                    <p class="font-bold text-slate-800 mt-1.5 truncate">${escapeHtml(v.name || 'Voucher Diskon')}</p>
+                                    <p class="text-[10px] text-sky-700 font-semibold">Potongan ${formatRupiah(v.discount_amount)} / min. ${formatRupiah(v.min_spend)}</p>
                                 </div>
-                                <button type="button" onclick='quickUseVoucher(${jsArg(v.code)})' class="bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0">Pakai</button>
+                                <button type="button" onclick='quickUseVoucher(${jsArg(v.code)})' class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0 shadow-2xs">Pakai</button>
                             </div>
                         `).join('')}
                     </div>
@@ -1939,150 +1956,43 @@
             });
             if (!list.length) {
                 el.innerHTML = currentCategoryFilter === 'bundle'
-                    ? `<div class="bg-white p-4 rounded-2xl border border-orange-100 text-xs text-slate-500 text-center">Belum ada paket bundling aktif.</div>`
+                    ? `<div class="bg-violet-50 p-4 rounded-2xl border-2 border-violet-200 text-xs text-violet-700 text-center font-semibold">Belum ada paket bundling aktif.</div>`
                     : '';
                 return;
             }
             el.innerHTML = `
-                <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-2xs space-y-2.5">
-                    <h4 class="font-extrabold text-xs sm:text-sm text-orange-700">📦 Paket Bundling Hemat</h4>
+                <div class="bg-gradient-to-r from-violet-50 via-purple-50 to-fuchsia-50 p-4 rounded-2xl border-2 border-violet-300 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-extrabold text-xs sm:text-sm text-violet-900 flex items-center gap-1.5"><span>📦</span><span>Paket Bundling Hemat Keluarga</span></h4>
+                        <span class="bg-violet-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">HARGA PAKET</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                         ${list.map(b => {
                             const orig = Number(b.original_price) || 0;
                             const promo = Number(b.promo_price) || 0;
                             const save = Math.max(0, orig - promo);
                             return `
-                                <div class="border border-orange-100 rounded-2xl p-3 bg-orange-50/30 flex flex-col justify-between gap-2.5">
+                                <div class="border border-violet-200 rounded-2xl p-3 bg-white flex flex-col justify-between gap-2.5 shadow-2xs">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-14 h-14 rounded-xl bg-white border border-orange-100 flex items-center justify-center overflow-hidden shrink-0">
+                                        <div class="w-16 h-16 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center overflow-hidden shrink-0">
                                             <img src="${escapeHtml(normalizeImgSrc(b.image_url))}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
                                         </div>
                                         <div class="min-w-0">
-                                            <span class="text-[9px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">BUNDLE</span>
-                                            <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${escapeHtml(b.theme)}</h5>
+                                            <span class="text-[9px] font-extrabold bg-violet-600 text-white px-2 py-0.5 rounded-full">PAKET BUNDLING</span>
+                                            <h5 class="font-bold text-slate-900 mt-1 line-clamp-1">${escapeHtml(b.theme)}</h5>
                                             <div class="flex items-baseline gap-1.5 mt-0.5">
-                                                <span class="font-extrabold text-orange-600 text-sm">${formatRupiah(promo)}</span>
+                                                <span class="font-extrabold text-violet-700 text-sm">${formatRupiah(promo)}</span>
                                                 ${orig > promo ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(orig)}</span>` : ''}
                                             </div>
-                                            ${save > 0 ? `<p class="text-[10px] text-emerald-700 font-semibold">Hemat ${formatRupiah(save)}</p>` : ''}
+                                            ${save > 0 ? `<p class="text-[10px] text-fuchsia-700 font-bold">Lebih Hemat ${formatRupiah(save)}</p>` : ''}
                                         </div>
                                     </div>
                                     <div class="flex gap-1.5">
-                                        <button type="button" onclick='openBundleModal(${jsArg(b.id)})' class="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 py-1.5 rounded-xl font-bold text-[11px]">Rincian</button>
-                                        <button type="button" onclick='addBundleToCart(${jsArg(b.id)})' class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Keranjang</button>
+                                        <button type="button" onclick='openBundleModal(${jsArg(b.id)})' class="flex-1 bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-300 py-2 rounded-xl font-bold text-[11px]">Lihat Isi</button>
+                                        <button type="button" onclick='addBundleToCart(${jsArg(b.id)})' class="flex-1 bg-violet-600 hover:bg-violet-700 text-white py-2 rounded-xl font-extrabold text-[11px] shadow-2xs">+ Ambil Paket</button>
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        function openBundleModal(id) {
-            const b = bundles.find(x => String(x.id) === String(id));
-            if (!b) return;
-            document.getElementById('promo-modal-badge').textContent = '📦 Rincian Paket Bundling';
-            document.getElementById('promo-modal-img').src = normalizeImgSrc(b.image_url);
-            document.getElementById('promo-modal-title').textContent = b.theme;
-            document.getElementById('promo-modal-price').textContent = formatRupiah(b.promo_price);
-            document.getElementById('promo-modal-orig').textContent = Number(b.original_price) > Number(b.promo_price) ? formatRupiah(b.original_price) : '';
-            document.getElementById('promo-modal-period').textContent = `Berlaku: ${b.start_date || 'Sekarang'} s/d ${b.end_date || 'Promo berjalan'}`;
-
-            const ids = [b.product_1_id, b.product_2_id, b.product_3_id, b.product_4_id, b.product_5_id].filter(Boolean);
-            const ul = document.getElementById('promo-modal-items');
-            if (ids.length) {
-                ul.innerHTML = ids.map((pid, idx) => {
-                    const pr = products.find(p => String(p.id) === String(pid));
-                    return `<li>${idx + 1}. ${pr ? `${escapeHtml(pr.name)} (${formatRupiah(pr.price)})` : 'Item Bundling'}</li>`;
-                }).join('');
-            } else {
-                ul.innerHTML = `<li>Paket hemat pilihan toko</li>`;
-            }
-
-            document.getElementById('promo-modal-note').textContent = 'Harga bundling langsung diterapkan saat ditambahkan ke keranjang.';
-            const btn = document.getElementById('promo-modal-confirm-btn');
-            btn.onclick = () => {
-                addBundleToCart(b.id);
-                closePromoDetailModal();
-            };
-            document.getElementById('promo-detail-modal').classList.remove('hidden');
-        }
-
-        function closePromoDetailModal() {
-            document.getElementById('promo-detail-modal')?.classList.add('hidden');
-        }
-
-        function addBundleToCart(id) {
-            const b = bundles.find(x => String(x.id) === String(id));
-            if (!b) return;
-            const key = `bundle_${b.id}`;
-            const existing = cart.find(c => c.key === key);
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                cart.push({
-                    key,
-                    type: 'bundle',
-                    refId: b.id,
-                    name: `[Bundling] ${b.theme}`,
-                    price: Number(b.promo_price) || 0,
-                    hpp: Number(b.total_hpp) || 0,
-                    points: 0,
-                    qty: 1,
-                    image_url: b.image_url || ''
-                });
-            }
-            updateCartUI();
-            showToast(`Paket "${b.theme}" ditambahkan ke keranjang.`);
-        }
-
-        function renderCustomerTebusMurah(searchVal = '') {
-            const el = document.getElementById('customer-tebus-container');
-            if (!el) return;
-            if (currentCategoryFilter !== 'all' && currentCategoryFilter !== 'tebus') {
-                el.innerHTML = '';
-                return;
-            }
-            const list = tebusMurah.filter(tm => {
-                if (!isPromoActiveToday(tm.start_date, tm.end_date)) return false;
-                if (!searchVal) return true;
-                const label = String(tm.product_name || tm.name || '').toLowerCase();
-                return label.includes(searchVal);
-            });
-            if (!list.length) {
-                el.innerHTML = currentCategoryFilter === 'tebus'
-                    ? `<div class="bg-white p-4 rounded-2xl border border-orange-100 text-xs text-slate-500 text-center">Belum ada promo tebus murah aktif.</div>`
-                    : '';
-                return;
-            }
-            el.innerHTML = `
-                <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-2xs space-y-2.5">
-                    <h4 class="font-extrabold text-xs sm:text-sm text-emerald-700">⚡ Promo Tebus Murah Kelipatan</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                        ${list.map(tm => {
-                            const title = tm.product_name || tm.name || 'Promo Tebus Murah';
-                            const minSpend = Number(tm.min_cart_amount ?? tm.min_spend ?? 0) || 0;
-                            const imgSrc = normalizeImgSrc(tm.img || tm.image_url || '');
-                            return `
-                            <div class="border border-emerald-200/80 rounded-2xl p-3 bg-emerald-50/30 flex flex-col justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-14 h-14 rounded-xl bg-white border border-emerald-100 flex items-center justify-center overflow-hidden shrink-0">
-                                        <img src="${escapeHtml(imgSrc)}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
-                                    </div>
-                                    <div class="min-w-0">
-                                        <span class="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">TEBUS MURAH</span>
-                                        <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${escapeHtml(title)}</h5>
-                                        <div class="flex items-baseline gap-1.5 mt-0.5">
-                                            <span class="font-extrabold text-emerald-700 text-sm">${formatRupiah(tm.tebus_price)}</span>
-                                            ${Number(tm.normal_price) > Number(tm.tebus_price) ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(tm.normal_price)}</span>` : ''}
-                                        </div>
-                                        <p class="text-[10px] text-slate-500">Min. belanja ${formatRupiah(minSpend)} (kelipatan)</p>
-                                    </div>
-                                </div>
-                                <button type="button" onclick='addTebusToCart(${jsArg(tm.id)})' class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Ambil Tebus Murah</button>
-                            </div>
-                        `;
                         }).join('')}
                     </div>
                 </div>
@@ -3842,12 +3752,19 @@
         // ================= INISIALISASI APLIKASI =================
         window.addEventListener('hashchange', handleRouteChange);
 
-        window.addEventListener('DOMContentLoaded', async () => {
+       window.addEventListener('DOMContentLoaded', () => {
             handleRouteChange();
             hydrateFromCache();
-            await restoreCustomerSession();
-            await checkAdminSession();
-            await syncFromCloud(false);
+
+            // Jalankan sinkronisasi data publik & katalog secara paralel tanpa menunggu Auth
+            syncFromCloud(false);
+
+            // Pulihkan sesi customer & cek sesi admin di latar belakang
+            restoreCustomerSession().catch(() => {});
+            checkAdminSession().then(isAdmin => {
+                if (isAdmin) syncFromCloud(false);
+            }).catch(() => {});
+
             if (!quotaState.saveDataMode) {
                 sbClient.channel('arrahmahmart-realtime')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { if (isAdminAuthenticated) syncFromCloud(false); })
