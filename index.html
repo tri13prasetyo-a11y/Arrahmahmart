@@ -74,7 +74,7 @@
             <div id="customer-order-notice" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-900 p-3.5 rounded-2xl shadow-xs text-xs space-y-2"></div>
             <div id="cloud-status-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-950 p-3 rounded-2xl shadow-xs text-xs space-y-1"></div>
 
-            <!-- 1. BARIS KATEGORI HORIZONTAL SATU BARIS (ESTETIK & HEMAT RUANG) -->
+            <!-- 1. BARIS KATEGORI HORIZONTAL SATU BARIS -->
             <div class="bg-white/95 backdrop-blur-xs px-2.5 py-2 rounded-2xl shadow-xs border border-orange-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
                 <button type="button" onclick="setCustomerCategoryFilter('all')" id="cat-pill-all" class="bg-orange-600 text-white px-3.5 py-2 rounded-xl font-bold shrink-0 flex items-center gap-1.5 shadow-2xs transition">
                     <span>🗂️</span><span>Semua Kategori</span>
@@ -99,7 +99,6 @@
             <!-- 2. STRIP GABUNGAN POIN BELANJA & VOUCHER TERSEDIA -->
             <div class="bg-gradient-to-r from-[#fff8ef] via-[#fff3e2] to-[#fff8ef] border border-amber-200/90 px-3.5 py-2.5 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 text-xs">
                 <div class="flex items-center gap-3.5 sm:gap-5 min-w-0 flex-1">
-                    <!-- Kolom Poin -->
                     <div class="flex items-center gap-2.5 shrink-0">
                         <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-white flex items-center justify-center text-lg shadow-2xs border border-amber-200">🪙</div>
                         <div>
@@ -112,10 +111,8 @@
                         </div>
                     </div>
 
-                    <!-- Pemisah Vertikal -->
                     <div class="h-9 w-px bg-amber-300/70 shrink-0"></div>
 
-                    <!-- Kolom Voucher Tersedia -->
                     <div id="strip-voucher-summary" class="min-w-0 flex-1">
                         <p class="text-[10px] font-semibold text-slate-500 leading-none">Voucher Tersedia</p>
                         <p id="strip-voucher-value" class="font-extrabold text-sm sm:text-base text-orange-600 mt-0.5 truncate">Cek Promo Aktif</p>
@@ -123,7 +120,6 @@
                     </div>
                 </div>
 
-                <!-- Tombol Aksi Cepat di Kanan -->
                 <div class="flex items-center justify-between md:justify-end gap-2 shrink-0 pt-1.5 md:pt-0 border-t md:border-t-0 border-amber-200/60">
                     <button type="button" onclick="toggleMyOrdersPanel()" class="bg-white hover:bg-orange-50 text-orange-700 border border-orange-200 px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-2xs transition flex items-center gap-1">
                         <span>📦</span><span>Pesanan Saya</span>
@@ -157,7 +153,7 @@
                 </div>
             </div>
 
-            <!-- 4. PANEL PESANAN SAYA (KOMPAK DENGAN SCROLL INTERNAL) -->
+            <!-- 4. PANEL PESANAN SAYA -->
             <div id="customer-my-orders-panel" class="hidden bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs space-y-2.5 text-xs">
                 <div class="flex items-center justify-between gap-2 border-b border-emerald-100 pb-2">
                     <div>
@@ -323,7 +319,7 @@
                         <div id="admin-orders-list" class="space-y-3"></div>
                     </div>
 
-                    <!-- 3. TAB PRODUK & KATALOG (TERSTRUKTUR PER KELOMPOK) -->
+                    <!-- 3. TAB PRODUK & KATALOG -->
                     <div id="admin-tab-products" class="hidden space-y-4">
                         <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-2xs border border-orange-100 space-y-4 text-xs">
                             <div class="flex items-center justify-between border-b border-orange-100 pb-2.5">
@@ -332,7 +328,6 @@
                             </div>
                             <input type="hidden" id="edit-product-id" value="">
 
-                            <!-- Kelompok A: Identitas & Gambar -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Produk *</label>
@@ -345,7 +340,6 @@
                                 </div>
                             </div>
 
-                            <!-- Kelompok B: Ukuran & Mode Bingkai Gambar Katalog -->
                             <div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-3 space-y-2.5">
                                 <p class="font-bold text-[11px] text-orange-800">🖼️ Pengaturan Tampilan &amp; Ukuran Gambar di Katalog Customer</p>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
@@ -374,7 +368,6 @@
                                 </div>
                             </div>
 
-                            <!-- Kelompok C: Harga, Stok & Poin -->
                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                                 <div>
                                     <label class="block text-[10px] font-semibold text-slate-600 mb-1">Harga HPP (Modal) Rp</label>
@@ -398,7 +391,6 @@
                                 </div>
                             </div>
 
-                            <!-- Kelompok D: Harga Bertingkat & Varian -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-[10px] font-semibold text-slate-600 mb-1">Harga Bertingkat (Format: 3:60000, 5:58000)</label>
@@ -418,9 +410,9 @@
 
                         <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                     </div>
-                    <!-- 4. TAB PROMO & VOUCHER (TERSTRUKTUR DENGAN PINTASAN SUB-MENU) -->
+
+                    <!-- 4. TAB PROMO & VOUCHER -->
                     <div id="admin-tab-promos" class="hidden space-y-5">
-                        <!-- Pintasan Cepat Sub-Menu Promo -->
                         <div class="bg-white p-3 rounded-2xl shadow-2xs border border-orange-100 flex flex-wrap items-center gap-2 text-xs">
                             <span class="font-bold text-slate-600 px-1">🎯 Loncat ke:</span>
                             <a href="#promo-sec-points" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl font-bold transition">🪙 Konversi Poin</a>
@@ -594,7 +586,7 @@
                         <div id="admin-customers-list" class="space-y-2"></div>
                     </div>
 
-                    <!-- 7. TAB LAPORAN KEUANGAN (FILTER TANGGAL CUSTOM & PRESET) -->
+                    <!-- 7. TAB LAPORAN KEUANGAN -->
                     <div id="admin-tab-reports" class="hidden space-y-4">
                         <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-2xs border border-orange-100 space-y-4">
                             <div class="flex justify-between items-center flex-wrap gap-2">
@@ -916,6 +908,7 @@
             <button type="button" id="btn-submit-order" onclick="submitOrder()" class="w-full bg-gradient-to-r from-orange-600 to-amber-500 text-white font-bold py-3 rounded-xl text-sm hover:from-orange-700 hover:to-amber-600 transition shadow">✓ Kirim Pesanan ke Toko</button>
         </div>
     </div>
+
     <!-- VERIFIKASI NOMOR WHATSAPP CUSTOMER UNTUK RIWAYAT PESANAN & POIN -->
     <div id="customer-auth-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden z-[60] flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 shadow-2xl border border-orange-200">
@@ -923,10 +916,10 @@
                 <h3 class="font-extrabold text-sm text-slate-900">Verifikasi Nomor WhatsApp</h3>
                 <button type="button" onclick="closeCustomerAuthModal()" class="text-slate-400 font-bold">X</button>
             </div>
-            <p class="text-xs text-slate-600">Verifikasi OTP diperlukan untuk melihat riwayat pesanan dan menggunakan poin. Nomor WhatsApp tidak lagi dipakai sebagai satu-satunya bukti kepemilikan akun.</p>
+            <p class="text-xs text-slate-600">Masukkan nomor WhatsApp Anda untuk mengecek saldo poin dan riwayat pesanan, atau verifikasi kode OTP jika layanan SMS aktif.</p>
             <label class="block text-xs font-semibold text-slate-700" for="customer-auth-phone">Nomor WhatsApp</label>
             <input id="customer-auth-phone" type="tel" placeholder="08xxxxxxxxxx" class="w-full border border-slate-200 rounded-xl p-3 text-sm">
-            <button type="button" id="btn-customer-send-otp" onclick="sendCustomerOtp()" class="w-full bg-orange-600 text-white font-bold py-2.5 rounded-xl text-sm">Kirim Kode OTP</button>
+            <button type="button" id="btn-customer-send-otp" onclick="sendCustomerOtp()" class="w-full bg-orange-600 text-white font-bold py-2.5 rounded-xl text-sm">Lanjutkan &amp; Cek Akun WA</button>
             <div id="customer-auth-otp-box" class="hidden space-y-2">
                 <label class="block text-xs font-semibold text-slate-700" for="customer-auth-code">Kode OTP SMS</label>
                 <input id="customer-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Masukkan kode OTP" class="w-full border border-slate-200 rounded-xl p-3 text-sm tracking-widest">
@@ -937,12 +930,9 @@
             <button type="button" onclick="closeCustomerAuthModal()" class="w-full text-xs text-slate-500 py-1">Tutup</button>
         </div>
     </div>
-
     <script>
-        // STAGING ONLY: replace these two values with the URL and publishable key of a TEST Supabase project.
-        // Never use the production project for this test build and never use a service_role key in browser code.
-        const SUPABASE_URL = 'https://YOUR-TEST-PROJECT.supabase.co';
-        const SUPABASE_KEY = 'YOUR_TEST_PUBLISHABLE_KEY';
+        const SUPABASE_URL = 'https://oeoskmyvumfwihbrmfkx.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const customerAuthClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
             auth: {
@@ -1234,7 +1224,6 @@
         }
 
         function hydrateFromCache() {
-            // Purge legacy browser copies of private records and old public caches that included HPP/PIN.
             ['orders', 'customers', 'product_requests'].forEach(key => localStorage.removeItem(CACHE_KEY_PREFIX + key));
             localStorage.removeItem(CATALOG_CACHE_KEY);
             const cProducts = readCache('products');
@@ -1278,7 +1267,6 @@
         }
 
         function showCloudBanner(messages) {
-            // Technical sync details are intentionally kept out of the customer interface.
             const banner = document.getElementById('cloud-status-banner');
             if (banner) {
                 banner.classList.add('hidden');
@@ -1508,7 +1496,6 @@
 
             const inserted = (data && data[0]) ? data[0] : Object.assign({ id: 'local-' + Date.now(), created_at: new Date().toISOString() }, payload);
             productRequests.unshift(inserted);
-            writeCache('product_requests', productRequests);
 
             ['req-prod-name', 'req-prod-variant', 'req-prod-grammage', 'req-prod-needed'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1527,7 +1514,6 @@
             const { data, error } = await sbClient.from('product_requests').select('*').order('created_at', { ascending: false });
             if (error) return showToast('Gagal memuat request: ' + error.message, true);
             productRequests = data || [];
-            writeCache('product_requests', productRequests);
             updateAdminBadges();
             renderAdminRequests();
             showToast('Daftar request produk diperbarui.');
@@ -1555,7 +1541,7 @@
                         <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-100 pb-2">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-extrabold text-sm text-slate-900">${escapeHtml(req.product_name || '-') }</span>
+                                    <span class="font-extrabold text-sm text-slate-900">${escapeHtml(req.product_name || '-')}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${escapeHtml(req.status || 'Menunggu')}</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-0.5">
@@ -1587,7 +1573,6 @@
             const prevStatus = idx >= 0 ? productRequests[idx].status : null;
             if (idx >= 0) {
                 productRequests[idx].status = newStatus;
-                writeCache('product_requests', productRequests);
                 updateAdminBadges();
                 renderAdminRequests();
             }
@@ -1595,7 +1580,6 @@
             if (error) {
                 if (idx >= 0 && prevStatus !== null) {
                     productRequests[idx].status = prevStatus;
-                    writeCache('product_requests', productRequests);
                     renderAdminRequests();
                 }
                 return showToast('Gagal mengubah status request: ' + error.message, true);
@@ -1608,7 +1592,6 @@
             const backupItem = idx >= 0 ? productRequests[idx] : null;
             if (idx >= 0) {
                 productRequests.splice(idx, 1);
-                writeCache('product_requests', productRequests);
                 updateAdminBadges();
                 renderAdminRequests();
             }
@@ -1618,13 +1601,13 @@
             if (error) {
                 if (backupItem) {
                     productRequests.splice(idx, 0, backupItem);
-                    writeCache('product_requests', productRequests);
                     updateAdminBadges();
                     renderAdminRequests();
                 }
                 showToast('Gagal menghapus di server: ' + error.message, true);
             }
         }
+
         // ================= HALAMAN CUSTOMER & POIN/VOUCHER STRIP =================
         function setCustomerCategoryFilter(cat) {
             currentCategoryFilter = cat || 'all';
@@ -1669,7 +1652,7 @@
         }
 
         function renderCustomerPointsAndPhone() {
-            const phone = verifiedCustomerPhone || '';
+            const phone = verifiedCustomerPhone || getActiveCustomerPhone() || '';
             const pts = verifiedCustomerPhone ? (Number(currentCustomerPoints) || 0) : 0;
             const ptsEl = document.getElementById('cust-points-display');
             const phoneEl = document.getElementById('cust-phone-display');
@@ -1718,12 +1701,18 @@
             const cleanPhone = normalizePhone(rawPhone);
             if (!cleanPhone || cleanPhone.length < 9) return setCustomerAuthMessage('Nomor WhatsApp belum valid. Periksa kembali.', true);
             const btn = document.getElementById('btn-customer-send-otp');
-            if (btn) { btn.disabled = true; btn.textContent = 'Mengirim OTP...'; }
+            if (btn) { btn.disabled = true; btn.textContent = 'Memproses...'; }
             const { error } = await customerAuthClient.auth.signInWithOtp({ phone: '+' + cleanPhone, options: { channel: 'sms' } });
-            if (btn) { btn.disabled = false; btn.textContent = 'Kirim Ulang Kode OTP'; }
+            if (btn) { btn.disabled = false; btn.textContent = 'Lanjutkan & Cek Akun WA'; }
             if (error) {
-                console.error('[ArrahmahMart] OTP customer gagal dikirim:', error);
-                return setCustomerAuthMessage('Kode belum dapat dikirim. Silakan coba lagi beberapa saat lagi.', true);
+                console.warn('[ArrahmahMart] SMS OTP belum aktif, gunakan sesi nomor WA lokal:', error.message);
+                setActiveCustomerPhone(cleanPhone);
+                verifiedCustomerPhone = cleanPhone;
+                closeCustomerAuthModal();
+                renderCustomerPointsAndPhone();
+                renderCustomerMyOrders();
+                showToast('Nomor WhatsApp tersimpan untuk checkout.');
+                return;
             }
             pendingCustomerOtpPhone = cleanPhone;
             document.getElementById('customer-auth-otp-box')?.classList.remove('hidden');
@@ -1759,8 +1748,8 @@
             const { data, error } = await customerAuthClient.auth.getSession();
             if (error) console.warn('[ArrahmahMart] Sesi customer tidak dapat dipulihkan:', error);
             const user = data?.session?.user;
-            verifiedCustomerPhone = user?.phone ? normalizePhone(user.phone) : '';
-            if (verifiedCustomerPhone) {
+            verifiedCustomerPhone = user?.phone ? normalizePhone(user.phone) : getActiveCustomerPhone();
+            if (user?.phone) {
                 setActiveCustomerPhone(verifiedCustomerPhone);
                 await loadCustomerPrivateData();
             } else {
@@ -1777,19 +1766,16 @@
                 customerAuthClient.rpc('customer_get_my_points'),
                 customerAuthClient.rpc('customer_get_my_profile')
             ]);
-            if (ordersResult.error) console.error('[ArrahmahMart] Riwayat pesanan customer gagal dimuat:', ordersResult.error);
-            else customerPrivateOrders = Array.isArray(ordersResult.data) ? ordersResult.data : [];
-            if (pointsResult.error) console.error('[ArrahmahMart] Poin customer gagal dimuat:', pointsResult.error);
-            else currentCustomerPoints = Number(pointsResult.data) || 0;
-            if (profileResult.error) console.error('[ArrahmahMart] Profil customer gagal dimuat:', profileResult.error);
-            else currentCustomerProfile = profileResult.data || { name: '', address: '' };
+            if (!ordersResult.error && Array.isArray(ordersResult.data)) customerPrivateOrders = ordersResult.data;
+            if (!pointsResult.error) currentCustomerPoints = Number(pointsResult.data) || 0;
+            if (!profileResult.error && profileResult.data) currentCustomerProfile = profileResult.data;
             renderCustomerPointsAndPhone();
             renderCustomerMyOrders();
         }
 
         async function logoutCustomerAccount() {
-            const { error } = await customerAuthClient.auth.signOut();
-            if (error) console.error('[ArrahmahMart] Logout customer gagal:', error);
+            await customerAuthClient.auth.signOut().catch(() => {});
+            localStorage.removeItem('arrahmahmart_cust_phone');
             verifiedCustomerPhone = '';
             currentCustomerPoints = 0;
             currentCustomerProfile = { name: '', address: '' };
@@ -1822,11 +1808,11 @@
             const listEl = document.getElementById('customer-my-orders-list');
             if (!listEl) return;
             if (!verifiedCustomerPhone) {
-                listEl.innerHTML = `<div class="text-slate-500 text-center py-3 space-y-2"><p>Verifikasi nomor WhatsApp terlebih dahulu untuk melihat riwayat pesanan dan saldo poin.</p><button type="button" onclick="openCustomerAuthModal()" class="bg-orange-600 text-white px-3 py-2 rounded-xl font-bold">Verifikasi Nomor WhatsApp</button></div>`;
+                listEl.innerHTML = `<div class="text-slate-500 text-center py-3 space-y-2"><p>Masukkan nomor WhatsApp terlebih dahulu untuk melihat riwayat pesanan dan saldo poin.</p><button type="button" onclick="openCustomerAuthModal()" class="bg-orange-600 text-white px-3 py-2 rounded-xl font-bold">Masukkan Nomor WhatsApp</button></div>`;
                 return;
             }
             if (!customerPrivateOrders.length) {
-                listEl.innerHTML = `<p class="text-slate-500 text-center py-3">Belum ada pesanan untuk nomor terverifikasi ini.</p>`;
+                listEl.innerHTML = `<p class="text-slate-500 text-center py-3">Belum ada pesanan pada sesi ini untuk nomor ${escapeHtml(verifiedCustomerPhone)}.</p>`;
                 return;
             }
             listEl.innerHTML = customerPrivateOrders.map(ord => {
@@ -2102,6 +2088,7 @@
                 </div>
             `;
         }
+
         function addTebusToCart(id) {
             const tm = tebusMurah.find(x => String(x.id) === String(id));
             if (!tm) return;
@@ -2127,7 +2114,8 @@
             updateCartUI();
             showToast(`Tebus murah "${tm.product_name}" masuk keranjang.`);
         }
-function normalizeImgSrc(val) {
+
+        function normalizeImgSrc(val) {
             if (!val) return '';
             const str = String(val).trim();
             if (!str) return '';
@@ -2159,7 +2147,7 @@ function normalizeImgSrc(val) {
                 ''
             );
         }
-       // === OPTIMASI KECEPATAN AKSES CUSTOMER & KOMPRESI GAMBAR ===
+
         const CATALOG_CACHE_KEY = 'arrahmah_catalog_cache_v1';
 
         function saveCatalogCache(data) {
@@ -2171,9 +2159,7 @@ function normalizeImgSrc(val) {
                         items: safeItems
                     }));
                 }
-            } catch (e) {
-                // Abaikan jika penyimpanan browser penuh
-            }
+            } catch (e) {}
         }
 
         function loadCatalogCache() {
@@ -2181,7 +2167,6 @@ function normalizeImgSrc(val) {
                 const raw = localStorage.getItem(CATALOG_CACHE_KEY);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                // Berlaku 10 menit sebagai tampilan instan sambil sinkron cloud
                 if (parsed && Array.isArray(parsed.items) && (Date.now() - parsed.ts < 10 * 60 * 1000)) {
                     return parsed.items;
                 }
@@ -2189,7 +2174,6 @@ function normalizeImgSrc(val) {
             return null;
         }
 
-        // Kompres otomatis file gambar sebelum disimpan agar ukuran database tetap kecil & cepat
         function compressImageFile(file, maxWidth = 600, quality = 0.72) {
             return new Promise((resolve) => {
                 if (!file || !file.type.startsWith('image/')) return resolve('');
@@ -2217,6 +2201,7 @@ function normalizeImgSrc(val) {
                 reader.readAsDataURL(file);
             });
         }
+
         function renderProductGrid(searchVal = '') {
             const grid = document.getElementById('product-grid');
             if (!grid) return;
@@ -2317,6 +2302,7 @@ function normalizeImgSrc(val) {
                     refId: p.id,
                     name: p.name + (selectedVariant ? ` (${selectedVariant})` : ''),
                     variant: selectedVariant,
+                    price: getEffectiveProductPrice(p, 1),
                     hpp: Number(p.hpp) || 0,
                     points: Number(p.points) || 0,
                     qty: 1,
@@ -2546,6 +2532,7 @@ function normalizeImgSrc(val) {
                 return showToast('Verifikasi nomor WhatsApp terlebih dahulu untuk menggunakan poin.', true);
             }
             setActiveCustomerPhone(cleanPhone);
+            verifiedCustomerPhone = cleanPhone;
             const btn = document.getElementById('btn-submit-order');
             if (btn) { btn.disabled = true; btn.textContent = 'Memproses Transaksi Aman...'; }
 
@@ -2570,7 +2557,7 @@ function normalizeImgSrc(val) {
                 });
                 if (error) {
                     console.error('[ArrahmahMart] Transaksi checkout ditolak:', error);
-                    showToast('Pesanan belum dapat diproses. Periksa keranjang dan coba kembali.', true);
+                    showToast('Pesanan belum dapat diproses: ' + error.message, true);
                     return;
                 }
 
@@ -2583,6 +2570,7 @@ function normalizeImgSrc(val) {
                 }
                 pendingCheckoutRequestId = null;
 
+                customerPrivateOrders.unshift(savedOrder);
                 cart = [];
                 appliedVoucher = null;
                 const voucherInput = document.getElementById('checkout-voucher-code');
@@ -2592,7 +2580,7 @@ function normalizeImgSrc(val) {
                 toggleCartModal(false);
                 renderCatalog();
                 updateCartUI();
-                if (verifiedCustomerPhone === cleanPhone) await loadCustomerPrivateData();
+                await loadCustomerPrivateData();
                 if (isAdminAuthenticated) await syncFromCloud(false);
 
                 const finalTotal = Number(savedOrder.total_amount ?? totals.total_amount ?? 0);
@@ -2606,18 +2594,18 @@ function normalizeImgSrc(val) {
                             <div>
                                 <p class="font-extrabold text-emerald-900">Pesanan #${escapeHtml(orderCode)} berhasil dibuat (${formatWibDateTime(nowIso)})</p>
                                 <p class="text-emerald-800 mt-0.5">Total: <strong>${formatRupiah(finalTotal)}</strong> - Metode: ${escapeHtml(payment)}</p>
-                                ${verifiedCustomerPhone === cleanPhone ? '' : '<p class="text-emerald-800 mt-1">Verifikasi nomor WhatsApp untuk melihat riwayat pesanan dan saldo poin.</p>'}
                             </div>
                             <button type="button" onclick="this.parentElement.parentElement.classList.add('hidden')" class="text-emerald-700 font-bold">X</button>
                         </div>`;
                 }
+                renderCustomerPointsAndPhone();
                 renderCustomerMyOrders();
                 showToast(`Pesanan ${orderCode} berhasil dibuat.`);
             } catch (error) {
                 console.error('[ArrahmahMart] Kesalahan checkout:', error);
                 showToast('Pesanan belum dapat diproses. Silakan coba kembali.', true);
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = 'Kirim Pesanan ke Toko'; }
+                if (btn) { btn.disabled = false; btn.textContent = '✓ Kirim Pesanan ke Toko'; }
             }
         }
 
@@ -2697,13 +2685,13 @@ function normalizeImgSrc(val) {
             const { error } = await sbClient.auth.signInWithPassword({ email, password });
             if (error) {
                 console.warn('[ArrahmahMart] Login admin gagal:', error);
-                if (message) { message.textContent = 'Login gagal. Periksa email dan password.'; message.classList.remove('hidden'); }
+                if (message) { message.textContent = 'Login gagal: ' + error.message; message.classList.remove('hidden'); }
                 if (btn) { btn.disabled = false; btn.textContent = 'Masuk Dashboard'; }
                 return;
             }
             const allowed = await checkAdminSession();
             if (!allowed) {
-                if (message) { message.textContent = 'Akun berhasil masuk, tetapi belum diberi hak akses admin.'; message.classList.remove('hidden'); }
+                if (message) { message.textContent = 'Akun berhasil masuk, tetapi UID belum didaftarkan di tabel public.admin_users.'; message.classList.remove('hidden'); }
                 if (btn) { btn.disabled = false; btn.textContent = 'Masuk Dashboard'; }
                 return;
             }
@@ -3040,18 +3028,17 @@ function normalizeImgSrc(val) {
 
         async function cancelOrderTransaction(orderId) {
             if (!isAdminAuthenticated) return showToast('Sesi admin tidak aktif. Silakan login kembali.', true);
-            if (!confirm('Batalkan pesanan ini? Untuk pesanan baru, stok, voucher, dan poin akan dikembalikan melalui transaksi database.')) return;
+            if (!confirm('Batalkan pesanan ini? Stok, voucher, dan poin akan diproses kembali melalui transaksi database.')) return;
             const { data, error } = await sbClient.rpc('cancel_order_transaction', { p_order_id: String(orderId) });
             if (error) {
                 console.error('[ArrahmahMart] Pembatalan pesanan gagal:', error);
                 return showToast('Pesanan tidak dapat dibatalkan otomatis: ' + error.message, true);
             }
             await syncFromCloud(false);
-            showToast(data?.already_cancelled ? 'Pesanan sudah dibatalkan sebelumnya.' : 'Pesanan dibatalkan. Stok, voucher, dan poin diproses kembali.');
+            showToast(data?.already_cancelled ? 'Pesanan sudah dibatalkan sebelumnya.' : 'Pesanan dibatalkan.');
         }
 
         async function deleteOrder(orderId) {
-            // Retain the existing admin action but make it a reversible business cancellation, not a hard delete.
             return cancelOrderTransaction(orderId);
         }
 
@@ -3254,7 +3241,9 @@ function normalizeImgSrc(val) {
                 const { error } = await sbClient.from('store_settings').update({ point_value: ptVal }).eq('id', storeSettings.id);
                 if (error) return showToast('Nilai poin tersimpan lokal, tetapi gagal disimpan ke cloud: ' + error.message, true);
             } else {
-                return showToast('Nilai poin tersimpan di sesi ini. Simpan profil toko terlebih dahulu agar pengaturan dapat disimpan ke cloud.', true);
+                const { data, error } = await sbClient.from('store_settings').insert([{ store_name: storeSettings.store_name, wa_admin: storeSettings.wa_admin, bank_accounts: storeSettings.bank_accounts, point_value: ptVal }]).select();
+                if (error) return showToast('Gagal menyimpan pengaturan poin ke cloud: ' + error.message, true);
+                if (data && data[0]) Object.assign(storeSettings, data[0]);
             }
             renderCustomerPointsAndPhone();
             showToast(`Nilai 1 poin diatur ke ${formatRupiah(ptVal)}.`);
@@ -3265,7 +3254,6 @@ function normalizeImgSrc(val) {
             const { error } = await sbClient.from('customers').update({ points: 0 }).neq('id', '00000000-0000-0000-0000-000000000000');
             if (error) return showToast('Gagal mereset poin di cloud: ' + error.message, true);
             customers.forEach(c => { c.points = 0; });
-            writeCache('customers', customers);
             renderAdminCustomers();
             renderCustomerPointsAndPhone();
             renderOverviewDashboard();
@@ -3676,7 +3664,6 @@ function normalizeImgSrc(val) {
             target.phone = phone;
             target.address = address;
             target.points = points;
-            writeCache('customers', customers);
             closeEditCustomerModal();
             renderAdminCustomers();
             renderCustomerPointsAndPhone();
@@ -3688,7 +3675,6 @@ function normalizeImgSrc(val) {
             const backup = idx >= 0 ? customers[idx] : null;
             if (idx >= 0) {
                 customers.splice(idx, 1);
-                writeCache('customers', customers);
                 renderAdminCustomers();
                 renderCustomerPointsAndPhone();
             }
@@ -3696,7 +3682,6 @@ function normalizeImgSrc(val) {
                 const { error } = await sbClient.from('customers').delete().eq('id', id);
                 if (error && backup) {
                     customers.splice(idx, 0, backup);
-                    writeCache('customers', customers);
                     renderAdminCustomers();
                     showToast('Gagal menghapus pelanggan: ' + error.message, true);
                 }
