@@ -411,8 +411,15 @@
                         </div>
 
                         <!-- PENGATURAN POIN -->
+                      <!-- PENGATURAN POIN -->
                         <div id="promo-sec-points" class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-2xs space-y-3">
-                            <h4 class="font-extrabold text-sm text-amber-900">🪙 Aturan Poin Belanja Pelanggan</h4>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="font-extrabold text-sm text-amber-900">🪙 Aturan Poin Belanja Pelanggan</h4>
+                                <label class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl cursor-pointer font-bold text-amber-900">
+                                    <input type="checkbox" id="set-points-enabled" checked class="w-4 h-4 accent-amber-600">
+                                    <span>Aktifkan Sistem Poin</span>
+                                </label>
+                            </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <div>
                                     <label class="font-semibold text-slate-600 block mb-1">Minimal Belanja Dapat Poin (Rp)</label>
@@ -2957,6 +2964,109 @@
             await restoreCustomerSession();
             await syncFromCloud(false);
         });
+        // Pastikan status aktif/nonaktif poin ikut dimuat ke UI Admin & Keranjang
+        const _origApplySettings = applyStoreSettingsToUI;
+        applyStoreSettingsToUI = function() {
+            _origApplySettings();
+            const enabledEl = document.getElementById('set-points-enabled');
+            if (enabledEl) enabledEl.checked = storeSettings.points_enabled !== false;
+            const pointsBox = document.getElementById('use-points-checkbox')?.closest('div');
+            if (pointsBox) {
+                pointsBox.classList.toggle('hidden', storeSettings.points_enabled === false);
+                pointsBox.classList.toggle('flex', storeSettings.points_enabled !== false);
+            }
+        };
+
+        // Otomatis muat ulang saldo poin pelanggan setiap kali syncFromCloud atau buka keranjang
+        const _origSyncFromCloud = syncFromCloud;
+        syncFromCloud = async function(manual = false) {
+            await _origSyncFromCloud(manual);
+            if (verifiedCustomerPhone) {
+                await loadCustomerPrivateData();
+                updateCartUI();
+            }
+        };
+
+        const _origToggleCartModal = toggleCartModal;
+        toggleCartModal = function(open) {
+            _origToggleCartModal(open);
+            if (open && verifiedCustomerPhone) {
+                loadCustomerPrivateData().then(() => updateCartUI());
+            }
+        };
+
+        // Simpan pengaturan aktif/nonaktif poin
+        savePointSettings = async function() {
+            const points_enabled = Boolean(document.getElementById('set-points-enabled')?.checked);
+            const point_min_spend = Math.max(0, Number(document.getElementById('set-point-min-spend').value || 0));
+            const point_earn_amount = Math.max(0, Number(document.getElementById('set-point-earn').value || 0));
+            const point_value_rupiah = Math.max(0, Number(document.getElementById('set-point-value').value || 0));
+            const payload = { ...storeSettings, points_enabled, point_min_spend, point_earn_amount, point_value_rupiah };
+            const { error } = storeSettings.id
+                ? await sbClient.from('store_settings').update(payload).eq('id', storeSettings.id)
+                : await sbClient.from('store_settings').insert([payload]);
+            if (error) {
+                showToast('Gagal menyimpan aturan poin: ' + error.message, true);
+                return;
+            }
+            showToast(`Aturan poin disimpan (${points_enabled ? 'Aktif' : 'Nonaktif'})!`);
+            await syncFromCloud(false);
+        };
+
+        // Panggil RPC grant_order_points_safe saat Admin menyelesaikan pesanan
+        updateAdminOrderStatus = async function(orderId, newStatus) {
+            const ord = orders.find(o => String(o.id) === String(orderId));
+            const prevStatus = ord?.status;
+            const { error } = await sbClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+            if (error) {
+                showToast('Gagal memperbarui status pesanan: ' + error.message, true);
+                return;
+            }
+            if (ord && newStatus === 'Selesai' && prevStatus !== 'Selesai') {
+                await sbClient.rpc('grant_order_points_safe', { p_order_id: orderId });
+            }
+            showToast(`Status pesanan #${ord?.order_code || orderId} diperbarui: ${newStatus}`);
+            await syncAdminPrivateTables();
+        };
+
+        // Tambahkan tombol Edit Poin manual di daftar Pelanggan Admin
+        renderAdminCustomers = function() {
+            const list = document.getElementById('admin-customers-list');
+            if (!list) return;
+            if (customersList.length === 0) {
+                list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl text-center text-slate-400">Belum ada data pelanggan terdaftar.</div>`;
+                return;
+            }
+            list.innerHTML = customersList.map(c => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800 truncate">${escapeHtml(c.name || 'Pelanggan')}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(c.phone || '-')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-xl">${Number(c.points || 0)} Poin</span>
+                        <button type="button" onclick="editCustomerPointsManual('${escapeHtml(String(c.id))}', ${Number(c.points || 0)})" class="bg-sky-50 text-sky-700 font-bold px-2.5 py-1 rounded-lg">Ubah</button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        async function editCustomerPointsManual(custId, currentPts) {
+            const val = prompt('Masukkan jumlah poin baru untuk pelanggan ini:', String(currentPts));
+            if (val === null) return;
+            const newPts = Math.max(0, Math.floor(Number(val)));
+            if (Number.isNaN(newPts)) {
+                showToast('Masukkan angka poin yang valid.', true);
+                return;
+            }
+            const { error } = await sbClient.from('customers').update({ points: newPts }).eq('id', custId);
+            if (error) {
+                showToast('Gagal mengubah poin: ' + error.message, true);
+                return;
+            }
+            showToast('Saldo poin pelanggan diperbarui!');
+            await syncAdminPrivateTables();
+        }
     </script>
 </body>
 </html>
