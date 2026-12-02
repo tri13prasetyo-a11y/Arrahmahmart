@@ -640,8 +640,8 @@
                                 <div class="flex items-center gap-2.5">
                                     <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base">⚡</span>
                                     <div>
-                                        <h3 class="font-extrabold text-sm text-slate-900">Kontrol &amp; Estimasi Kuota Data Vercel</h3>
-                                        <p class="text-[11px] text-slate-500">Pantau sisa kuota transfer data Vercel dan perkiraan tanggal habisnya</p>
+                                        <h3 class="font-extrabold text-sm text-slate-900">Estimasi Transfer Data Aplikasi</h3>
+                                        <p class="text-[11px] text-slate-500">Estimasi lokal berdasarkan ukuran payload data yang diterima dari Supabase; bukan angka resmi penggunaan bandwidth Vercel.</p>
                                     </div>
                                 </div>
                                 <span id="quota-sync-badge" class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-bold">● Aktif Terpantau</span>
@@ -662,11 +662,11 @@
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-orange-100">
                                 <div>
-                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Batas Kuota Bulanan Vercel (GB):</label>
+                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Batas Transfer Data Acuan (GB):</label>
                                     <input type="number" step="0.1" id="quota-limit-input" class="w-full border border-slate-200 p-2 rounded-xl" placeholder="100">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Pemakaian Resmi Terkalibrasi (GB):</label>
+                                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Pemakaian Terkalibrasi (GB):</label>
                                     <input type="number" step="0.01" id="quota-calibrated-used-input" class="w-full border border-slate-200 p-2 rounded-xl" placeholder="Contoh: 12.5">
                                 </div>
                                 <div>
@@ -917,8 +917,7 @@
         const SUPABASE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        let products = data || [];
-saveCatalogCache(products);
+        let products = [];
         let bundles = [];
         let tebusMurah = [];
         let vouchers = [];
@@ -1181,7 +1180,7 @@ saveCatalogCache(products);
         }
 
         function hydrateFromCache() {
-            const cProducts = readCache('products');
+            const cProducts = readCache('products') || loadCatalogCache();
             const cBundles = readCache('bundles');
             const cTebus = readCache('tebus_murah');
             const cVouchers = readCache('vouchers');
@@ -1238,7 +1237,7 @@ saveCatalogCache(products);
             banner.innerHTML = `
                 <div class="font-bold text-amber-900">⚠️ Info Sinkronisasi Database:</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-amber-800">
-                    ${messages.map(m => `<li>${m}</li>`).join('')}
+                    ${messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
                 </ul>
             `;
         }
@@ -1247,6 +1246,18 @@ saveCatalogCache(products);
             if (!imgEl || imgEl.dataset.fallbackApplied === '1') return;
             imgEl.dataset.fallbackApplied = '1';
             imgEl.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><rect width="160" height="120" rx="12" fill="#fff7ed"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ea580c" font-family="sans-serif" font-size="12" font-weight="bold">ArrahmahMart</text></svg>`);
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function jsArg(value) {
+            return JSON.stringify(String(value ?? '')).replace(/[&<>']/g, ch => ({
+                '&': '\\u0026', '<': '\\u003c', '>': '\\u003e', "'": '\\u0027'
+            }[ch]));
         }
 
         function formatRupiah(num) {
@@ -1283,7 +1294,7 @@ saveCatalogCache(products);
             if (taglineEl) taglineEl.textContent = storeSettings.tagline || 'belanja anda sedekah anda';
             if (logoBox) {
                 if (storeSettings.logo_url) {
-                    logoBox.innerHTML = `<img src="${storeSettings.logo_url}" onerror="handleImgError(this)" alt="Logo" class="w-full h-full object-contain">`;
+                    logoBox.innerHTML = `<img src="${escapeHtml(normalizeImgSrc(storeSettings.logo_url))}" onerror="handleImgError(this)" alt="Logo" class="w-full h-full object-contain">`;
                 } else {
                     logoBox.innerHTML = `<span class="text-orange-600 font-extrabold text-xs text-center leading-tight">AM</span>`;
                 }
@@ -1328,11 +1339,19 @@ saveCatalogCache(products);
             ]);
 
             const [rProd, rBund, rTm, rVouch, rOrd, rCust, rReq, rSet] = results;
+            const tableNames = ['products', 'bundles', 'tebus_murah', 'vouchers', 'orders', 'customers', 'product_requests', 'store_settings'];
+            results.forEach((result, index) => {
+                if (result.status === 'rejected') {
+                    const reason = result.reason?.message || String(result.reason || 'Koneksi gagal');
+                    errors.push(`Tabel ${tableNames[index]}: ${reason}`);
+                }
+            });
 
             if (rProd.status === 'fulfilled') {
                 if (!rProd.value.error) {
                     products = rProd.value.data || [];
                     writeCache('products', products);
+                    saveCatalogCache(products);
                     trackTransferBytes(estimatePayloadBytes(products), 'products');
                 } else errors.push(`Tabel products: ${rProd.value.error.message}`);
             }
@@ -1390,6 +1409,8 @@ saveCatalogCache(products);
                     storeSettings = Object.assign(storeSettings, rSet.value.data[0]);
                     writeCache('store_settings', storeSettings);
                     trackTransferBytes(estimatePayloadBytes(storeSettings), 'store_settings');
+                } else if (rSet.value.error) {
+                    errors.push(`Tabel store_settings: ${rSet.value.error.message}`);
                 }
             }
 
@@ -1524,27 +1545,27 @@ saveCatalogCache(products);
                         <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-100 pb-2">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-extrabold text-sm text-slate-900">${req.product_name || '-'}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${req.status || 'Menunggu'}</span>
+                                    <span class="font-extrabold text-sm text-slate-900">${escapeHtml(req.product_name || '-') }</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${escapeHtml(req.status || 'Menunggu')}</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-0.5">
-                                    Pengirim: <strong>${req.customer_name || 'Pelanggan'}</strong> • WA: <strong>${req.customer_phone || '-'}</strong> • ${formatWibDateTime(req.created_at)}
+                                    Pengirim: <strong>${escapeHtml(req.customer_name || 'Pelanggan')}</strong> • WA: <strong>${escapeHtml(req.customer_phone || '-')}</strong> • ${formatWibDateTime(req.created_at)}
                                 </p>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 ${cleanWa ? `<a href="https://wa.me/${cleanWa}?text=${waText}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">💬 WA</a>` : ''}
-                                <button type="button" onclick="deleteProductRequest('${req.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                                <button type="button" onclick='deleteProductRequest(${jsArg(req.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-orange-50/50 p-2.5 rounded-xl border border-orange-100/80 text-[11px]">
-                            <div><span class="text-slate-400">Variasi:</span> <strong class="text-slate-700">${req.variant || '-'}</strong></div>
-                            <div><span class="text-slate-400">Gramasi:</span> <strong class="text-slate-700">${req.grammage || '-'}</strong></div>
-                            <div><span class="text-slate-400">Kebutuhan:</span> <strong class="text-slate-700">${req.estimated_need || '-'}</strong></div>
+                            <div><span class="text-slate-400">Variasi:</span> <strong class="text-slate-700">${escapeHtml(req.variant || '-')}</strong></div>
+                            <div><span class="text-slate-400">Gramasi:</span> <strong class="text-slate-700">${escapeHtml(req.grammage || '-')}</strong></div>
+                            <div><span class="text-slate-400">Kebutuhan:</span> <strong class="text-slate-700">${escapeHtml(req.estimated_need || '-')}</strong></div>
                         </div>
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                            <button type="button" onclick="updateProductRequestStatus('${req.id}', 'Menunggu')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Menunggu' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Menunggu</button>
-                            <button type="button" onclick="updateProductRequestStatus('${req.id}', 'Diproses')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Diproses' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Diproses</button>
-                            <button type="button" onclick="updateProductRequestStatus('${req.id}', 'Tersedia / Selesai')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Tersedia / Selesai' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Tersedia / Selesai</button>
+                            <button type="button" onclick='updateProductRequestStatus(${jsArg(req.id)}, "Menunggu")' class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Menunggu' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Menunggu</button>
+                            <button type="button" onclick='updateProductRequestStatus(${jsArg(req.id)}, "Diproses")' class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Diproses' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Diproses</button>
+                            <button type="button" onclick='updateProductRequestStatus(${jsArg(req.id)}, "Tersedia / Selesai")' class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${req.status === 'Tersedia / Selesai' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Tersedia / Selesai</button>
                         </div>
                     </div>
                 `;
@@ -1693,7 +1714,7 @@ saveCatalogCache(products);
             }
             const myOrders = orders.filter(o => normalizePhone(o.customer_phone) === phone);
             if (!myOrders.length) {
-                listEl.innerHTML = `<p class="text-slate-500 text-center py-3">Belum ada pesanan untuk nomor <strong>${phone}</strong>.</p>`;
+                listEl.innerHTML = `<p class="text-slate-500 text-center py-3">Belum ada pesanan untuk nomor <strong>${escapeHtml(phone)}</strong>.</p>`;
                 return;
             }
 
@@ -1712,14 +1733,14 @@ saveCatalogCache(products);
                 return `
                     <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-1.5">
                         <div class="flex flex-wrap justify-between items-center gap-1">
-                            <span class="font-bold text-slate-900">Order #${ord.order_code || String(ord.id).slice(0, 8)}</span>
+                            <span class="font-bold text-slate-900">Order #${escapeHtml(ord.order_code || String(ord.id).slice(0, 8))}</span>
                             <div class="flex items-center gap-1.5">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor}">${ord.status || 'Menunggu'}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${payColor}">${ord.payment_status || 'Belum Lunas'}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor}">${escapeHtml(ord.status || 'Menunggu')}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${payColor}">${escapeHtml(ord.payment_status || 'Belum Lunas')}</span>
                             </div>
                         </div>
                         <p class="text-[11px] text-slate-500">${formatWibDateTime(ord.created_at)}</p>
-                        <p class="text-[11px] text-slate-700">${ord.items_summary || '-'}</p>
+                        <p class="text-[11px] text-slate-700">${escapeHtml(ord.items_summary || '-')}</p>
                         <div class="flex justify-between items-center pt-1 border-t border-slate-200/80 text-xs">
                             <span class="text-slate-500">Total Bayar:</span>
                             <strong class="text-orange-700">${formatRupiah(ord.total_amount)}</strong>
@@ -1777,9 +1798,9 @@ saveCatalogCache(products);
             }
             const activeVouchers = vouchers.filter(v => (Number(v.max_uses) || 0) > (Number(v.used_count) || 0));
             if (!activeVouchers.length) {
-                el.innercurrentCategoryFilter === 'voucher'
-                    ? (el.innerHTML = `<div class="bg-white p-4 rounded-2xl border border-orange-100 text-xs text-slate-500 text-center">Belum ada voucher belanja aktif saat ini.</div>`)
-                    : (el.innerHTML = '');
+                el.innerHTML = currentCategoryFilter === 'voucher'
+                    ? `<div class="bg-white p-4 rounded-2xl border border-orange-100 text-xs text-slate-500 text-center">Belum ada voucher belanja aktif saat ini.</div>`
+                    : '';
                 return;
             }
             el.innerHTML = `
@@ -1789,11 +1810,11 @@ saveCatalogCache(products);
                         ${activeVouchers.map(v => `
                             <div class="border border-dashed border-orange-300 bg-orange-50/50 rounded-xl p-2.5 flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <span class="font-extrabold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md">${v.code}</span>
-                                    <p class="font-bold text-slate-800 mt-1 truncate">${v.name || 'Voucher Diskon'}</p>
+                                    <span class="font-extrabold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md">${escapeHtml(v.code)}</span>
+                                    <p class="font-bold text-slate-800 mt-1 truncate">${escapeHtml(v.name || 'Voucher Diskon')}</p>
                                     <p class="text-[10px] text-slate-500">Potongan ${formatRupiah(v.discount_amount)} / kelipatan ${formatRupiah(v.min_spend)}</p>
                                 </div>
-                                <button type="button" onclick="quickUseVoucher('${v.code}')" class="bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0">Pakai</button>
+                                <button type="button" onclick='quickUseVoucher(${jsArg(v.code)})' class="bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0">Pakai</button>
                             </div>
                         `).join('')}
                     </div>
@@ -1845,11 +1866,11 @@ saveCatalogCache(products);
                                 <div class="border border-orange-100 rounded-2xl p-3 bg-orange-50/30 flex flex-col justify-between gap-2.5">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-14 h-14 rounded-xl bg-white border border-orange-100 flex items-center justify-center overflow-hidden shrink-0">
-                                            <img src="${b.image_url || ''}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
+                                            <img src="${escapeHtml(normalizeImgSrc(b.image_url))}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
                                         </div>
                                         <div class="min-w-0">
                                             <span class="text-[9px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">BUNDLE</span>
-                                            <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${b.theme}</h5>
+                                            <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${escapeHtml(b.theme)}</h5>
                                             <div class="flex items-baseline gap-1.5 mt-0.5">
                                                 <span class="font-extrabold text-orange-600 text-sm">${formatRupiah(promo)}</span>
                                                 ${orig > promo ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(orig)}</span>` : ''}
@@ -1858,8 +1879,8 @@ saveCatalogCache(products);
                                         </div>
                                     </div>
                                     <div class="flex gap-1.5">
-                                        <button type="button" onclick="openBundleModal('${b.id}')" class="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 py-1.5 rounded-xl font-bold text-[11px]">Rincian</button>
-                                        <button type="button" onclick="addBundleToCart('${b.id}')" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Keranjang</button>
+                                        <button type="button" onclick='openBundleModal(${jsArg(b.id)})' class="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 py-1.5 rounded-xl font-bold text-[11px]">Rincian</button>
+                                        <button type="button" onclick='addBundleToCart(${jsArg(b.id)})' class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Keranjang</button>
                                     </div>
                                 </div>
                             `;
@@ -1873,7 +1894,7 @@ saveCatalogCache(products);
             const b = bundles.find(x => String(x.id) === String(id));
             if (!b) return;
             document.getElementById('promo-modal-badge').textContent = '📦 Rincian Paket Bundling';
-            document.getElementById('promo-modal-img').src = b.image_url || '';
+            document.getElementById('promo-modal-img').src = normalizeImgSrc(b.image_url);
             document.getElementById('promo-modal-title').textContent = b.theme;
             document.getElementById('promo-modal-price').textContent = formatRupiah(b.promo_price);
             document.getElementById('promo-modal-orig').textContent = Number(b.original_price) > Number(b.promo_price) ? formatRupiah(b.original_price) : '';
@@ -1884,7 +1905,7 @@ saveCatalogCache(products);
             if (ids.length) {
                 ul.innerHTML = ids.map((pid, idx) => {
                     const pr = products.find(p => String(p.id) === String(pid));
-                    return `<li>${idx + 1}. ${pr ? `${pr.name} (${formatRupiah(pr.price)})` : 'Item Bundling'}</li>`;
+                    return `<li>${idx + 1}. ${pr ? `${escapeHtml(pr.name)} (${formatRupiah(pr.price)})` : 'Item Bundling'}</li>`;
                 }).join('');
             } else {
                 ul.innerHTML = `<li>Paket hemat pilihan toko</li>`;
@@ -1953,16 +1974,16 @@ saveCatalogCache(products);
                         ${list.map(tm => {
                             const title = tm.product_name || tm.name || 'Promo Tebus Murah';
                             const minSpend = Number(tm.min_cart_amount ?? tm.min_spend ?? 0) || 0;
-                            const imgSrc = tm.img || tm.image_url || '';
+                            const imgSrc = normalizeImgSrc(tm.img || tm.image_url || '');
                             return `
                             <div class="border border-emerald-200/80 rounded-2xl p-3 bg-emerald-50/30 flex flex-col justify-between gap-2">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-14 h-14 rounded-xl bg-white border border-emerald-100 flex items-center justify-center overflow-hidden shrink-0">
-                                        <img src="${imgSrc}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
+                                        <img src="${escapeHtml(imgSrc)}" onerror="handleImgError(this)" class="w-full h-full object-contain p-1">
                                     </div>
                                     <div class="min-w-0">
                                         <span class="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">TEBUS MURAH</span>
-                                        <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${title}</h5>
+                                        <h5 class="font-bold text-slate-900 mt-0.5 line-clamp-1">${escapeHtml(title)}</h5>
                                         <div class="flex items-baseline gap-1.5 mt-0.5">
                                             <span class="font-extrabold text-emerald-700 text-sm">${formatRupiah(tm.tebus_price)}</span>
                                             ${Number(tm.normal_price) > Number(tm.tebus_price) ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(tm.normal_price)}</span>` : ''}
@@ -1970,7 +1991,7 @@ saveCatalogCache(products);
                                         <p class="text-[10px] text-slate-500">Min. belanja ${formatRupiah(minSpend)} (kelipatan)</p>
                                     </div>
                                 </div>
-                                <button type="button" onclick="addTebusToCart('${tm.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Ambil Tebus Murah</button>
+                                <button type="button" onclick='addTebusToCart(${jsArg(tm.id)})' class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-bold text-[11px]">+ Ambil Tebus Murah</button>
                             </div>
                         `;
                         }).join('')}
@@ -1981,6 +2002,8 @@ saveCatalogCache(products);
         function addTebusToCart(id) {
             const tm = tebusMurah.find(x => String(x.id) === String(id));
             if (!tm) return;
+            if (!isPromoActiveToday(tm.start_date, tm.end_date)) return showToast('Promo tebus murah sudah tidak berlaku.', true);
+            const linkedProduct = products.find(p => String(p.id) === String(tm.product_id));
             const key = `tm_${tm.id}`;
             const existing = cart.find(c => c.key === key);
             if (existing) {
@@ -1992,10 +2015,10 @@ saveCatalogCache(products);
                     refId: tm.id,
                     name: `[Tebus Murah] ${tm.product_name}`,
                     price: Number(tm.tebus_price) || 0,
-                    hpp: 0,
+                    hpp: Number(linkedProduct?.hpp ?? tm.hpp) || 0,
                     points: 0,
                     qty: 1,
-                    image_url: tm.image_url || ''
+                    image_url: normalizeImgSrc(tm.image_url || tm.img || getProductImgSrc(linkedProduct))
                 });
             }
             updateCartUI();
@@ -2017,7 +2040,7 @@ function normalizeImgSrc(val) {
             if (/^[A-Za-z0-9+/=]{100,}$/.test(str.replace(/\s+/g, ''))) {
                 return `data:image/jpeg;base64,${str.replace(/\s+/g, '')}`;
             }
-            return str;
+            return '';
         }
 
         function getProductImgSrc(p) {
@@ -2038,7 +2061,7 @@ function normalizeImgSrc(val) {
 
         function saveCatalogCache(data) {
             try {
-                if (Array.isArray(data) && data.length) {
+                if (Array.isArray(data)) {
                     localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
                         ts: Date.now(),
                         items: data
@@ -2075,8 +2098,13 @@ function normalizeImgSrc(val) {
                         canvas.width = Math.round(img.width * scale);
                         canvas.height = Math.round(img.height * scale);
                         const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
+                        if (!ctx || !canvas.width || !canvas.height) return resolve(ev.target.result || '');
+                        try {
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            resolve(canvas.toDataURL('image/jpeg', quality));
+                        } catch (_) {
+                            resolve(ev.target.result || '');
+                        }
                     };
                     img.onerror = () => resolve(ev.target.result || '');
                     img.src = ev.target.result;
@@ -2131,21 +2159,21 @@ function normalizeImgSrc(val) {
                     <div class="bg-white rounded-2xl border border-orange-100 shadow-2xs hover:shadow-md transition overflow-hidden flex flex-col justify-between">
                         <div>
                             <div style="height: ${imgHeight}px;" class="relative bg-orange-50/40 flex items-center justify-center overflow-hidden border-b border-orange-50">
-                               <img src="${getProductImgSrc(p) || ''}" loading="lazy" decoding="async" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">}" || ''}" onerror="handleImgError(this)" alt="${p.name}" class="${fitClass}">
+                                <img src="${escapeHtml(getProductImgSrc(p))}" loading="lazy" decoding="async" onerror="handleImgError(this)" alt="${escapeHtml(p.name)}" class="${fitClass}">
                                 ${hasPromo ? `<span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-2xs">-${discountPct}%</span>` : ''}
                                 ${pts > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${pts} Poin</span>` : ''}
                             </div>
                             <div class="p-3 space-y-1.5">
-                                <h4 class="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">${p.name}</h4>
+                                <h4 class="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">${escapeHtml(p.name)}</h4>
                                 <div class="flex items-baseline gap-1.5 flex-wrap">
                                     <span class="font-extrabold text-sm text-orange-600">${formatRupiah(activePrice)}</span>
                                     ${hasPromo ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(normal)}</span>` : ''}
                                 </div>
-                                ${p.tier_prices ? `<p class="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-lg inline-block">Grosir: ${p.tier_prices}</p>` : ''}
+                                ${p.tier_prices ? `<p class="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-lg inline-block">Grosir: ${escapeHtml(p.tier_prices)}</p>` : ''}
                                 ${variantList.length ? `
                                     <div class="pt-1">
                                         <select id="var-select-${p.id}" class="w-full border border-slate-200 rounded-xl px-2 py-1 text-[11px] bg-slate-50 text-slate-700 outline-none">
-                                            ${variantList.map(v => `<option value="${v}">${v}</option>`).join('')}
+                                            ${variantList.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}
                                         </select>
                                     </div>
                                 ` : ''}
@@ -2154,7 +2182,7 @@ function normalizeImgSrc(val) {
 
                         <div class="px-3 pb-3 pt-1 flex items-center justify-between gap-2">
                             <span class="text-[10px] font-semibold ${stock > 0 ? 'text-slate-500' : 'text-red-600'}">${stock > 0 ? `Stok: ${stock}` : 'Habis'}</span>
-                            <button type="button" ${stock <= 0 ? 'disabled' : ''} onclick="addProductToCart('${p.id}')" class="bg-orange-600 hover:bg-orange-700 disabled:bg-slate-300 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition">
+                            <button type="button" ${stock <= 0 ? 'disabled' : ''} onclick='addProductToCart(${jsArg(p.id)})' class="bg-orange-600 hover:bg-orange-700 disabled:bg-slate-300 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition">
                                 + Keranjang
                             </button>
                         </div>
@@ -2188,7 +2216,7 @@ function normalizeImgSrc(val) {
                     hpp: Number(p.hpp) || 0,
                     points: Number(p.points) || 0,
                     qty: 1,
-                    image_url: p.image_url || ''
+                    image_url: getProductImgSrc(p)
                 });
             }
             updateCartUI();
@@ -2262,22 +2290,25 @@ function normalizeImgSrc(val) {
                 container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Keranjang belanja masih kosong.</p>`;
                 return;
             }
+            const tebusEligibility = new Map(getTebusEligibility().map(entry => [entry.item.key, entry]));
             container.innerHTML = cart.map(item => {
                 const unitPrice = getCartItemUnitPrice(item);
                 const lineTotal = unitPrice * item.qty;
+                const tebusInfo = item.type === 'tebus' ? tebusEligibility.get(item.key) : null;
                 return `
                     <div class="flex items-center justify-between gap-2 border border-orange-100 rounded-xl p-2.5 bg-orange-50/30 text-xs">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <img src="${item.image_url || ''}" onerror="handleImgError(this)" class="w-11 h-11 rounded-lg object-contain bg-white border border-orange-100 p-0.5 shrink-0">
+                            <img src="${escapeHtml(normalizeImgSrc(item.image_url))}" onerror="handleImgError(this)" class="w-11 h-11 rounded-lg object-contain bg-white border border-orange-100 p-0.5 shrink-0">
                             <div class="min-w-0">
-                                <p class="font-bold text-slate-900 truncate">${item.name}</p>
+                                <p class="font-bold text-slate-900 truncate">${escapeHtml(item.name)}</p>
                                 <p class="text-[11px] text-orange-700 font-semibold">${formatRupiah(unitPrice)} × ${item.qty} = ${formatRupiah(lineTotal)}</p>
+                                ${tebusInfo ? `<p class="text-[10px] ${tebusInfo.valid ? 'text-emerald-700' : 'text-red-600'}">Syarat belanja: ${formatRupiah(tebusInfo.minSpend)} per unit • Belanja pemenuh: ${formatRupiah(tebusInfo.qualifyingSubtotal)} • ${tebusInfo.valid ? 'Memenuhi syarat' : 'Belum memenuhi syarat'}</p>` : ''}
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="updateCartQty('${item.key}', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold">-</button>
+                            <button type="button" onclick='updateCartQty(${jsArg(item.key)}, -1)' class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold">-</button>
                             <span class="px-2 font-bold">${item.qty}</span>
-                            <button type="button" onclick="updateCartQty('${item.key}', 1)" class="w-6 h-6 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold">+</button>
+                            <button type="button" onclick='updateCartQty(${jsArg(item.key)}, 1)' class="w-6 h-6 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold">+</button>
                         </div>
                     </div>
                 `;
@@ -2305,6 +2336,43 @@ function normalizeImgSrc(val) {
             appliedVoucher = found;
             calculateCartTotal();
             showToast(`Voucher ${found.code} diterapkan!`);
+        }
+
+        function getTebusEligibility() {
+            const qualifyingSubtotal = cart.reduce((sum, item) => {
+                if (item.type === 'tebus') return sum;
+                return sum + (getCartItemUnitPrice(item) * (Number(item.qty) || 0));
+            }, 0);
+
+            return cart.filter(item => item.type === 'tebus').map(item => {
+                const promo = tebusMurah.find(tm => String(tm.id) === String(item.refId));
+                const minSpend = Number(promo?.min_spend ?? promo?.min_cart_amount ?? 0) || 0;
+                const allowedQty = minSpend > 0 ? Math.floor(qualifyingSubtotal / minSpend) : Number.POSITIVE_INFINITY;
+                return { item, promo, minSpend, qualifyingSubtotal, allowedQty, valid: Boolean(promo) && isPromoActiveToday(promo?.start_date, promo?.end_date) && Number(item.qty) <= allowedQty };
+            });
+        }
+
+        function getCartPromoIssues() {
+            const issues = [];
+            cart.forEach(item => {
+                if (item.type === 'bundle') {
+                    const promo = bundles.find(b => String(b.id) === String(item.refId));
+                    if (!promo || !isPromoActiveToday(promo.start_date, promo.end_date)) {
+                        issues.push(`Paket ${item.name} sudah tidak tersedia atau masa promonya berakhir.`);
+                    }
+                }
+            });
+            getTebusEligibility().forEach(entry => {
+                if (!entry.promo) {
+                    issues.push(`Promo ${entry.item.name} sudah tidak tersedia.`);
+                } else if (!isPromoActiveToday(entry.promo.start_date, entry.promo.end_date)) {
+                    issues.push(`Promo ${entry.item.name} sudah berakhir.`);
+                } else if (!entry.valid) {
+                    const required = entry.minSpend * Number(entry.item.qty || 0);
+                    issues.push(`Syarat ${entry.item.name}: belanja produk/paket minimal ${formatRupiah(required)} untuk ${entry.item.qty} unit tebus murah.`);
+                }
+            });
+            return issues;
         }
 
         function calculateCartTotal() {
@@ -2352,6 +2420,8 @@ function normalizeImgSrc(val) {
 
         async function submitOrder() {
             if (!cart.length) return showToast('Keranjang belanja masih kosong.', true);
+            const promoIssues = getCartPromoIssues();
+            if (promoIssues.length) return showToast(promoIssues[0], true);
 
             const custName = (document.getElementById('order-name')?.value || '').trim();
             const custPhoneRaw = (document.getElementById('order-phone')?.value || '').trim();
@@ -2428,6 +2498,9 @@ function normalizeImgSrc(val) {
             orders.unshift(savedOrder);
             writeCache('orders', orders);
 
+            // Catat kegagalan sinkronisasi lanjutan agar tidak dianggap sukses diam-diam.
+            const postSaveWarnings = [];
+
             // Kurangi stok produk & update voucher jika dipakai
             for (const item of cart) {
                 if (item.type === 'product') {
@@ -2435,7 +2508,8 @@ function normalizeImgSrc(val) {
                     if (p) {
                         const nextStock = Math.max(0, (Number(p.stock) || 0) - (Number(item.qty) || 0));
                         p.stock = nextStock;
-                        await sbClient.from('products').update({ stock: nextStock }).eq('id', p.id);
+                        const { error: stockError } = await sbClient.from('products').update({ stock: nextStock }).eq('id', p.id);
+                        if (stockError) postSaveWarnings.push(`Stok ${p.name} gagal disinkronkan: ${stockError.message}`);
                     }
                 }
             }
@@ -2445,7 +2519,8 @@ function normalizeImgSrc(val) {
                 const nextUsed = (Number(appliedVoucher.used_count) || 0) + 1;
                 appliedVoucher.used_count = nextUsed;
                 writeCache('vouchers', vouchers);
-                await sbClient.from('vouchers').update({ used_count: nextUsed }).eq('id', appliedVoucher.id);
+                const { error: voucherError } = await sbClient.from('vouchers').update({ used_count: nextUsed }).eq('id', appliedVoucher.id);
+                if (voucherError) postSaveWarnings.push(`Pemakaian voucher ${appliedVoucher.code} gagal disinkronkan: ${voucherError.message}`);
             }
 
             // Upsert data pelanggan & poin
@@ -2457,14 +2532,16 @@ function normalizeImgSrc(val) {
                 existingCust.name = custName;
                 existingCust.address = custAddress || existingCust.address || '';
                 existingCust.points = nextPts;
-                await sbClient.from('customers').update({ name: custName, address: existingCust.address, points: nextPts }).eq('id', existingCust.id);
+                const { error: customerError } = await sbClient.from('customers').update({ name: custName, address: existingCust.address, points: nextPts }).eq('id', existingCust.id);
+                if (customerError) postSaveWarnings.push(`Saldo poin pelanggan gagal disinkronkan: ${customerError.message}`);
             } else {
-                const { data: insCust } = await sbClient.from('customers').insert([{
+                const { data: insCust, error: customerInsertError } = await sbClient.from('customers').insert([{
                     name: custName,
                     phone: cleanPhone,
                     address: custAddress,
                     points: nextPts
                 }]).select();
+                if (customerInsertError) postSaveWarnings.push(`Data pelanggan gagal disinkronkan: ${customerInsertError.message}`);
                 if (insCust && insCust[0]) customers.push(insCust[0]);
                 else customers.push({ id: 'cust-' + Date.now(), name: custName, phone: cleanPhone, address: custAddress, points: nextPts });
             }
@@ -2498,7 +2575,11 @@ function normalizeImgSrc(val) {
                 `;
             }
 
-            showToast(`Pesanan #${orderCode} berhasil dibuat!`);
+            if (postSaveWarnings.length) {
+                showToast(`Pesanan #${orderCode} tercatat, tetapi ada ${postSaveWarnings.length} data yang gagal disinkronkan. Periksa dashboard admin dan muat ulang data.`, true);
+            } else {
+                showToast(`Pesanan #${orderCode} berhasil dibuat!`);
+            }
         }
 
         // ================= ROUTING HASH (#admin / #customer) & DASHBOARD ADMIN =================
@@ -2647,7 +2728,7 @@ function normalizeImgSrc(val) {
                         <p class="text-sm font-extrabold text-orange-600 mt-0.5">${formatRupiah(totalOmzet)}</p>
                     </div>
                     <div class="bg-white p-3 rounded-2xl border border-orange-100 shadow-2xs">
-                        <p class="text-[10px] text-slate-500 font-semibold">Estimasi Laba</p>
+                        <p class="text-[10px] text-slate-500 font-semibold">Estimasi Laba Kotor</p>
                         <p class="text-sm font-extrabold text-emerald-600 mt-0.5">${formatRupiah(totalProfit)}</p>
                     </div>
                     <div class="bg-white p-3 rounded-2xl border border-orange-100 shadow-2xs">
@@ -2689,7 +2770,7 @@ function normalizeImgSrc(val) {
                 topProdEl.innerHTML = ranked.length
                     ? ranked.map(([name, qty], i) => `
                         <div class="flex items-center justify-between bg-orange-50/50 px-3 py-2 rounded-xl border border-orange-100/70">
-                            <span class="font-semibold text-slate-800 truncate">${i + 1}. ${name}</span>
+                            <span class="font-semibold text-slate-800 truncate">${i + 1}. ${escapeHtml(name)}</span>
                             <span class="bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${qty} terjual</span>
                         </div>
                     `).join('')
@@ -2712,10 +2793,10 @@ function normalizeImgSrc(val) {
                         <tbody class="divide-y divide-slate-100">
                             ${recent.map(o => `
                                 <tr>
-                                    <td class="py-2 font-bold text-slate-800">#${o.order_code || String(o.id).slice(0, 6)}</td>
-                                    <td class="py-2">${o.customer_name || '-'}</td>
+                                    <td class="py-2 font-bold text-slate-800">#${escapeHtml(o.order_code || String(o.id).slice(0, 6))}</td>
+                                    <td class="py-2">${escapeHtml(o.customer_name || '-')}</td>
                                     <td class="py-2 font-bold text-orange-700">${formatRupiah(o.total_amount)}</td>
-                                    <td class="py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">${o.status || 'Menunggu'}</span></td>
+                                    <td class="py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">${escapeHtml(o.status || 'Menunggu')}</span></td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -2728,21 +2809,25 @@ function normalizeImgSrc(val) {
             const canvas = document.getElementById('admin-sales-chart');
             if (!canvas || typeof Chart === 'undefined') return;
 
-            const daysCount = chartGranularity === '30d' ? 30 : chartGranularity === 'month' ? 30 : 7;
             const labels = [];
             const omzetSeries = [];
             const profitSeries = [];
+            const todayKey = getTodayWibKey();
+            const [year, month, day] = todayKey.split('-').map(Number);
+            const startDay = chartGranularity === 'month' ? 1 : chartGranularity === '30d' ? day - 29 : day - 6;
+            const firstDate = new Date(Date.UTC(year, month - 1, startDay));
+            const dayCount = chartGranularity === 'month' ? day : (chartGranularity === '30d' ? 30 : 7);
 
-            for (let i = daysCount - 1; i >= 0; i--) {
-                const d = new Date(Date.now() - i * 86400000);
-                const key = formatWibDateKey(d);
+            for (let i = 0; i < dayCount; i++) {
+                const d = new Date(Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth(), firstDate.getUTCDate() + i));
+                const key = [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0')].join('-');
                 labels.push(key.slice(5));
 
                 const dayOrders = orders.filter(o => o.status !== 'Dibatalkan' && formatWibDateKey(o.created_at) === key);
                 const dayOmzet = dayOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0);
                 const dayHpp = dayOrders.reduce((s, o) => s + (Number(o.total_hpp) || 0), 0);
                 omzetSeries.push(dayOmzet);
-                profitSeries.push(Math.max(0, dayOmzet - dayHpp));
+                profitSeries.push(dayOmzet - dayHpp);
             }
 
             if (salesChartInstance) {
@@ -2763,7 +2848,7 @@ function normalizeImgSrc(val) {
                             tension: 0.35
                         },
                         {
-                            label: 'Laba (Rp)',
+                            label: 'Estimasi Laba Kotor (Rp)',
                             data: profitSeries,
                             borderColor: '#059669',
                             backgroundColor: 'rgba(5, 150, 105, 0.08)',
@@ -2797,28 +2882,28 @@ function normalizeImgSrc(val) {
                         <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-100 pb-2">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-extrabold text-sm text-slate-900">#${o.order_code || String(o.id).slice(0, 8)}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">${o.status || 'Menunggu'}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${o.payment_status || 'Belum Lunas'}</span>
+                                    <span class="font-extrabold text-sm text-slate-900">#${escapeHtml(o.order_code || String(o.id).slice(0, 8))}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">${escapeHtml(o.status || 'Menunggu')}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${escapeHtml(o.payment_status || 'Belum Lunas')}</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-0.5">
-                                    <strong>${o.customer_name || '-'}</strong> (${o.customer_phone || '-'}) • ${formatWibDateTime(o.created_at)}
+                                    <strong>${escapeHtml(o.customer_name || '-')}</strong> (${escapeHtml(o.customer_phone || '-')}) • ${formatWibDateTime(o.created_at)}
                                 </p>
-                                ${o.customer_address ? `<p class="text-[11px] text-slate-500">Alamat: ${o.customer_address}</p>` : ''}
+                                ${o.customer_address ? `<p class="text-[11px] text-slate-500">Alamat: ${escapeHtml(o.customer_address)}</p>` : ''}
                             </div>
                             <div class="flex items-center gap-1.5">
                                 ${cleanWa ? `<a href="https://wa.me/${cleanWa}?text=${waMsg}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">💬 WA</a>` : ''}
-                                <button type="button" onclick="deleteOrder('${o.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                                <button type="button" onclick='deleteOrder(${jsArg(o.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                             </div>
                         </div>
-                        <p class="text-slate-700 bg-orange-50/50 p-2.5 rounded-xl border border-orange-100/70">${o.items_summary || '-'}</p>
+                        <p class="text-slate-700 bg-orange-50/50 p-2.5 rounded-xl border border-orange-100/70">${escapeHtml(o.items_summary || '-')}</p>
                         <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
                             <span class="font-extrabold text-sm text-orange-700">Total: ${formatRupiah(o.total_amount)}</span>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <select onchange="updateOrderStatus('${o.id}', this.value)" class="border border-slate-200 rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white">
+                                <select onchange='updateOrderStatus(${jsArg(o.id)}, this.value)' class="border border-slate-200 rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white">
                                     ${['Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                                 </select>
-                                <button type="button" onclick="toggleOrderPaymentStatus('${o.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'}">
+                                <button type="button" onclick='toggleOrderPaymentStatus(${jsArg(o.id)})' class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'}">
                                     ${o.payment_status === 'Lunas' ? '✓ Lunas' : 'Tandai Lunas'}
                                 </button>
                             </div>
@@ -2916,7 +3001,7 @@ function normalizeImgSrc(val) {
                 if (fileInp && fileInp.files && fileInp.files[0]) {
                     img.src = URL.createObjectURL(fileInp.files[0]);
                 } else if (urlInp) {
-                    img.src = urlInp;
+                    img.src = normalizeImgSrc(urlInp);
                 }
             }
         }
@@ -2951,7 +3036,7 @@ function normalizeImgSrc(val) {
             let imageUrl = (document.getElementById('new-p-img-url')?.value || '').trim();
             const fileEl = document.getElementById('new-p-img-file');
             if (fileEl && fileEl.files && fileEl.files[0]) {
-                imageUrl = await fileToDataUrl(fileEl.files[0]);
+                imageUrl = await compressImageFile(fileEl.files[0]);
             }
 
             const btn = document.getElementById('btn-save-product');
@@ -3074,16 +3159,16 @@ function normalizeImgSrc(val) {
             list.innerHTML = products.map(p => `
                 <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-2xs flex items-center justify-between gap-3 text-xs">
                     <div class="flex items-center gap-3 min-w-0">
-                        <img src="${p.image_url || ''}" onerror="handleImgError(this)" class="w-14 h-14 rounded-xl object-contain bg-orange-50/40 border border-orange-100 p-1 shrink-0">
+                        <img src="${escapeHtml(getProductImgSrc(p))}" onerror="handleImgError(this)" class="w-14 h-14 rounded-xl object-contain bg-orange-50/40 border border-orange-100 p-1 shrink-0">
                         <div class="min-w-0">
-                            <p class="font-bold text-slate-900 truncate">${p.name}</p>
+                            <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
                             <p class="text-orange-700 font-extrabold">${formatRupiah((Number(p.promo_price) > 0 && Number(p.promo_price) < Number(p.price)) ? p.promo_price : p.price)} <span class="text-[10px] text-slate-400 font-normal">(HPP: ${formatRupiah(p.hpp)})</span></p>
-                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock || 0}</strong> • Poin: <strong>${p.points || 0}</strong> • Bingkai: ${p.img_fit || 'contain'} / ${p.img_height || 170}px</p>
+                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock || 0}</strong> • Poin: <strong>${p.points || 0}</strong> • Bingkai: ${escapeHtml(p.img_fit || 'contain')} / ${p.img_height || 170}px</p>
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
-                        <button type="button" onclick="startEditProduct('${p.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
-                        <button type="button" onclick="deleteProduct('${p.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                        <button type="button" onclick='startEditProduct(${jsArg(p.id)})' class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
+                        <button type="button" onclick='deleteProduct(${jsArg(p.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
@@ -3095,7 +3180,10 @@ function normalizeImgSrc(val) {
             storeSettings.point_value = ptVal;
             writeCache('store_settings', storeSettings);
             if (storeSettings.id) {
-                await sbClient.from('store_settings').update({ point_value: ptVal }).eq('id', storeSettings.id);
+                const { error } = await sbClient.from('store_settings').update({ point_value: ptVal }).eq('id', storeSettings.id);
+                if (error) return showToast('Nilai poin tersimpan lokal, tetapi gagal disimpan ke cloud: ' + error.message, true);
+            } else {
+                return showToast('Nilai poin tersimpan di sesi ini. Simpan profil toko terlebih dahulu agar pengaturan dapat disimpan ke cloud.', true);
             }
             renderCustomerPointsAndPhone();
             showToast(`Nilai 1 poin diatur ke ${formatRupiah(ptVal)}.`);
@@ -3103,12 +3191,13 @@ function normalizeImgSrc(val) {
 
         async function resetAllCustomerPoints() {
             if (!confirm('Yakin ingin mereset saldo poin SELURUH pelanggan menjadi 0?')) return;
+            const { error } = await sbClient.from('customers').update({ points: 0 }).neq('id', '00000000-0000-0000-0000-000000000000');
+            if (error) return showToast('Gagal mereset poin di cloud: ' + error.message, true);
             customers.forEach(c => { c.points = 0; });
             writeCache('customers', customers);
             renderAdminCustomers();
             renderCustomerPointsAndPhone();
             renderOverviewDashboard();
-            await sbClient.from('customers').update({ points: 0 }).neq('id', '00000000-0000-0000-0000-000000000000');
             showToast('Seluruh poin pelanggan telah direset ke 0.');
         }
 
@@ -3148,10 +3237,10 @@ function normalizeImgSrc(val) {
             el.innerHTML = vouchers.map(v => `
                 <div class="flex items-center justify-between gap-2 bg-orange-50/50 border border-orange-100 p-2.5 rounded-xl text-xs">
                     <div>
-                        <strong class="text-orange-700">${v.code}</strong> — ${v.name || ''}
+                        <strong class="text-orange-700">${escapeHtml(v.code)}</strong> — ${escapeHtml(v.name || '')}
                         <p class="text-[10px] text-slate-500">Potongan ${formatRupiah(v.discount_amount)} / min. ${formatRupiah(v.min_spend)} • Terpakai: ${v.used_count || 0}/${v.max_uses || 0}</p>
                     </div>
-                    <button type="button" onclick="deleteVoucher('${v.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                    <button type="button" onclick='deleteVoucher(${jsArg(v.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                 </div>
             `).join('');
         }
@@ -3176,7 +3265,7 @@ function normalizeImgSrc(val) {
         }
 
         function populatePromoSelects() {
-            const opts = `<option value="">-- Pilih Produk --</option>` + products.map(p => `<option value="${p.id}">${p.name} (${formatRupiah(p.price)})</option>`).join('');
+            const opts = `<option value="">-- Pilih Produk --</option>` + products.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${formatRupiah(p.price)})</option>`).join('');
             ['b-p1-select', 'b-p2-select', 'b-p3-select', 'b-p4-select', 'b-p5-select'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -3222,7 +3311,7 @@ function normalizeImgSrc(val) {
             let imgUrl = (document.getElementById('b-img-url')?.value || '').trim();
             const fEl = document.getElementById('b-img-file');
             if (fEl && fEl.files && fEl.files[0]) {
-                imgUrl = await fileToDataUrl(fEl.files[0]);
+                imgUrl = await compressImageFile(fEl.files[0]);
             }
 
             const payload = {
@@ -3321,12 +3410,12 @@ function normalizeImgSrc(val) {
             el.innerHTML = bundles.map(b => `
                 <div class="flex items-center justify-between gap-2 bg-orange-50/50 border border-orange-100 p-2.5 rounded-xl text-xs">
                     <div>
-                        <strong class="text-slate-900">${b.theme}</strong> — <span class="text-orange-700 font-bold">${formatRupiah(b.promo_price)}</span>
+                        <strong class="text-slate-900">${escapeHtml(b.theme)}</strong> — <span class="text-orange-700 font-bold">${formatRupiah(b.promo_price)}</span>
                         <p class="text-[10px] text-slate-500">Normal: ${formatRupiah(b.original_price)} • HPP: ${formatRupiah(b.total_hpp)}</p>
                     </div>
                     <div class="flex gap-1 shrink-0">
-                        <button type="button" onclick="startEditBundle('${b.id}')" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
-                        <button type="button" onclick="deleteBundle('${b.id}')" class="bg-red-50 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                        <button type="button" onclick='startEditBundle(${jsArg(b.id)})' class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
+                        <button type="button" onclick='deleteBundle(${jsArg(b.id)})' class="bg-red-50 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
@@ -3355,7 +3444,7 @@ function normalizeImgSrc(val) {
             let imgUrl = (document.getElementById('tm-img-url')?.value || '').trim() || (prod.image_url || '');
             const fEl = document.getElementById('tm-img-file');
             if (fEl && fEl.files && fEl.files[0]) {
-                imgUrl = await fileToDataUrl(fEl.files[0]);
+                imgUrl = await compressImageFile(fEl.files[0]);
             }
 
             const payload = {
@@ -3441,12 +3530,12 @@ function normalizeImgSrc(val) {
             el.innerHTML = tebusMurah.map(tm => `
                 <div class="flex items-center justify-between gap-2 bg-emerald-50/50 border border-emerald-100 p-2.5 rounded-xl text-xs">
                     <div>
-                        <strong class="text-slate-900">${tm.product_name}</strong> — <span class="text-emerald-700 font-bold">${formatRupiah(tm.tebus_price)}</span>
+                        <strong class="text-slate-900">${escapeHtml(tm.product_name)}</strong> — <span class="text-emerald-700 font-bold">${formatRupiah(tm.tebus_price)}</span>
                         <p class="text-[10px] text-slate-500">Normal: ${formatRupiah(tm.normal_price)} • Min. Belanja Kelipatan: ${formatRupiah(tm.min_spend)}</p>
                     </div>
                     <div class="flex gap-1 shrink-0">
-                        <button type="button" onclick="startEditTebus('${tm.id}')" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
-                        <button type="button" onclick="deleteTebus('${tm.id}')" class="bg-red-50 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                        <button type="button" onclick='startEditTebus(${jsArg(tm.id)})' class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
+                        <button type="button" onclick='deleteTebus(${jsArg(tm.id)})' class="bg-red-50 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
@@ -3465,14 +3554,14 @@ function normalizeImgSrc(val) {
                 return `
                     <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <p class="font-bold text-slate-900">${c.name || 'Pelanggan'} <span class="text-slate-500 font-normal">(${c.phone || '-'})</span></p>
+                            <p class="font-bold text-slate-900">${escapeHtml(c.name || 'Pelanggan')} <span class="text-slate-500 font-normal">(${escapeHtml(c.phone || '-')})</span></p>
                             <p class="text-[11px] text-amber-700 font-bold">Saldo Poin: ${Number(c.points) || 0} Poin</p>
-                            ${c.address ? `<p class="text-[10px] text-slate-500">${c.address}</p>` : ''}
+                            ${c.address ? `<p class="text-[10px] text-slate-500">${escapeHtml(c.address)}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5">
                             ${cleanWa ? `<a href="https://wa.me/${cleanWa}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">💬 WA</a>` : ''}
-                            <button type="button" onclick="openEditCustomerModal('${c.phone}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
-                            <button type="button" onclick="deleteCustomer('${c.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+                            <button type="button" onclick='openEditCustomerModal(${jsArg(c.phone)})' class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold">Edit</button>
+                            <button type="button" onclick='deleteCustomer(${jsArg(c.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
                         </div>
                     </div>
                 `;
@@ -3505,15 +3594,15 @@ function normalizeImgSrc(val) {
             if (idx < 0) return;
 
             const target = customers[idx];
+            if (target.id && !String(target.id).startsWith('cust-')) {
+                const { error } = await sbClient.from('customers').update({ name, phone, address, points }).eq('id', target.id);
+                if (error) return showToast('Gagal memperbarui pelanggan di cloud: ' + error.message, true);
+            }
             target.name = name;
             target.phone = phone;
             target.address = address;
             target.points = points;
             writeCache('customers', customers);
-
-            if (target.id && !String(target.id).startsWith('cust-')) {
-                await sbClient.from('customers').update({ name, phone, address, points }).eq('id', target.id);
-            }
             closeEditCustomerModal();
             renderAdminCustomers();
             renderCustomerPointsAndPhone();
@@ -3603,7 +3692,7 @@ function normalizeImgSrc(val) {
                         <p class="text-sm font-extrabold text-slate-800 mt-0.5">${formatRupiah(hpp)}</p>
                     </div>
                     <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
-                        <p class="text-[10px] text-emerald-700 font-semibold">Estimasi Laba Bersih</p>
+                        <p class="text-[10px] text-emerald-700 font-semibold">Estimasi Laba Kotor</p>
                         <p class="text-sm font-extrabold text-emerald-800 mt-0.5">${formatRupiah(profit)}</p>
                     </div>
                     <div class="bg-indigo-50 border border-indigo-200 p-3 rounded-xl">
@@ -3626,15 +3715,15 @@ function normalizeImgSrc(val) {
             listEl.innerHTML = filtered.map(o => `
                 <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50/50">
                     <div>
-                        <p class="font-bold text-slate-900">#${o.order_code || String(o.id).slice(0, 8)} • ${o.customer_name || '-'} <span class="text-slate-400 font-normal">(${formatWibDateTime(o.created_at)})</span></p>
-                        <p class="text-[11px] text-slate-600">${o.items_summary || '-'}</p>
-                        <p class="text-[11px] font-bold text-orange-700 mt-0.5">Total: ${formatRupiah(o.total_amount)} • Laba: ${formatRupiah((Number(o.total_amount) || 0) - (Number(o.total_hpp) || 0))}</p>
+                        <p class="font-bold text-slate-900">#${escapeHtml(o.order_code || String(o.id).slice(0, 8))} • ${escapeHtml(o.customer_name || '-')} <span class="text-slate-400 font-normal">(${formatWibDateTime(o.created_at)})</span></p>
+                        <p class="text-[11px] text-slate-600">${escapeHtml(o.items_summary || '-')}</p>
+                        <p class="text-[11px] font-bold text-orange-700 mt-0.5">Total: ${formatRupiah(o.total_amount)} • Estimasi Laba Kotor: ${formatRupiah((Number(o.total_amount) || 0) - (Number(o.total_hpp) || 0))}</p>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="toggleOrderPaymentStatus('${o.id}')" class="px-3 py-1 rounded-xl text-[11px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-900 hover:bg-amber-200'}">
+                        <button type="button" onclick='toggleOrderPaymentStatus(${jsArg(o.id)})' class="px-3 py-1 rounded-xl text-[11px] font-bold ${o.payment_status === 'Lunas' ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-900 hover:bg-amber-200'}">
                             ${o.payment_status === 'Lunas' ? '✓ Lunas' : 'Tandai Lunas'}
                         </button>
-                        <button type="button" onclick="deleteOrder('${o.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-xl text-[11px] font-bold">Hapus</button>
+                        <button type="button" onclick='deleteOrder(${jsArg(o.id)})' class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-xl text-[11px] font-bold">Hapus</button>
                     </div>
                 </div>
             `).join('');
@@ -3654,7 +3743,7 @@ function normalizeImgSrc(val) {
                 Diskon_Poin: Number(o.points_discount) || 0,
                 Total_Bayar: Number(o.total_amount) || 0,
                 HPP: Number(o.total_hpp) || 0,
-                Laba: (Number(o.total_amount) || 0) - (Number(o.total_hpp) || 0),
+                Estimasi_Laba_Kotor: (Number(o.total_amount) || 0) - (Number(o.total_hpp) || 0),
                 Status_Order: o.status || '-',
                 Status_Bayar: o.payment_status || '-'
             }));
@@ -3694,7 +3783,8 @@ function normalizeImgSrc(val) {
                 const { error } = await sbClient.from('store_settings').update(payload).eq('id', storeSettings.id);
                 if (error) return showToast('Tersimpan lokal, gagal update cloud: ' + error.message, true);
             } else {
-                const { data } = await sbClient.from('store_settings').insert([payload]).select();
+                const { data, error } = await sbClient.from('store_settings').insert([payload]).select();
+                if (error) return showToast('Pengaturan tersimpan lokal, tetapi gagal dibuat di cloud: ' + error.message, true);
                 if (data && data[0]) {
                     storeSettings = Object.assign(storeSettings, data[0]);
                     writeCache('store_settings', storeSettings);
