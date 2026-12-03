@@ -74,7 +74,7 @@
             <div id="customer-order-notice" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 p-3.5 rounded-2xl shadow-2xs text-xs space-y-2"></div>
             <div id="cloud-status-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-950 p-3 rounded-2xl shadow-2xs text-xs space-y-1"></div>
 
-            <!-- 1. BARIS KATEGORI HORIZONTAL SATU BARIS (SOFT PASTEL & NYAMAN DI MATA) -->
+            <!-- 1. BARIS KATEGORI HORIZONTAL -->
             <div class="bg-white/95 backdrop-blur-xs p-2.5 rounded-2xl shadow-2xs border border-orange-100/80 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs sm:text-sm">
                 <button type="button" onclick="setCustomerCategoryFilter('all')" id="cat-pill-all" class="bg-orange-500 text-white px-4 py-2.5 rounded-xl font-bold shrink-0 flex items-center gap-2 shadow-2xs ring-2 ring-orange-200 transition">
                     <span class="text-base">🗂️</span><span>Semua Kategori</span>
@@ -96,22 +96,26 @@
                 </button>
             </div>
 
-            <!-- 2. STRIP GABUNGAN POIN BELANJA & VOUCHER TERSEDIA -->
+            <!-- 2. STRIP GABUNGAN POIN BELANJA (+ NILAI RUPIAH) & VOUCHER TERSEDIA -->
             <div class="bg-gradient-to-r from-[#fffaf3] via-[#fff5e8] to-[#fffaf3] border border-amber-200/80 px-3.5 py-2.5 rounded-2xl shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 text-xs">
                 <div class="flex items-center gap-3.5 sm:gap-5 min-w-0 flex-1">
-                    <div class="flex items-center gap-2.5 shrink-0">
+                    <div id="strip-points-block" class="flex items-center gap-2.5 shrink-0">
                         <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-white flex items-center justify-center text-lg shadow-2xs border border-amber-200">🪙</div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-500 leading-none">Poin Belanja Anda</p>
-                            <div class="flex items-baseline gap-1.5 mt-0.5">
+                            <div class="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
                                 <span id="cust-points-display" class="font-extrabold text-sm sm:text-base text-slate-800">0 Poin</span>
-                                <span class="text-[10px] text-slate-500">(<span id="cust-phone-display">-</span>)</span>
+                                <span id="cust-points-rupiah-display" class="text-[11px] font-bold text-emerald-700">(= Rp 0)</span>
                             </div>
-                            <button type="button" onclick="changeCustomerPhone()" class="text-[10px] text-orange-600 font-semibold hover:underline leading-tight">Ubah / Daftar No WA</button>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-[10px] text-slate-500" id="cust-phone-display">Belum Terdaftar</span>
+                                <span>•</span>
+                                <button type="button" onclick="changeCustomerPhone()" class="text-[10px] text-orange-600 font-semibold hover:underline leading-tight">Ubah / Daftar No WA</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="h-9 w-px bg-amber-200/80 shrink-0"></div>
+                    <div id="strip-points-divider" class="h-9 w-px bg-amber-200/80 shrink-0"></div>
 
                     <div id="strip-voucher-summary" class="min-w-0 flex-1">
                         <p class="text-[10px] font-semibold text-slate-500 leading-none">Voucher Tersedia</p>
@@ -139,7 +143,7 @@
                             <span class="text-[10px] text-orange-100 hidden sm:inline">Stok &amp; Promo Realtime</span>
                         </div>
                         <h2 class="text-sm sm:text-base font-extrabold leading-snug truncate">Belanja Lebih Hemat &amp; Penuh Berkah</h2>
-                        <p class="text-[11px] text-orange-50 line-clamp-1">Bundling hemat, tebus murah kelipatan, voucher belanja, dan poin reward.</p>
+                        <p class="text-[11px] text-orange-50 line-clamp-1">Bundling hemat, tebus murah kelipatan, voucher belanja, dan poin produk.</p>
                     </div>
                     <button type="button" onclick="setCustomerCategoryFilter('all')" class="bg-white text-orange-600 hover:bg-orange-50 font-bold text-xs px-3 py-1.5 rounded-xl shadow-2xs shrink-0 transition">
                         Belanja →
@@ -181,6 +185,7 @@
                 <p class="text-xs text-slate-500 col-span-full text-center py-6 bg-white rounded-2xl border border-orange-100">Memuat katalog produk...</p>
             </div>
         </section>
+
         <!-- ================= HALAMAN ADMIN (#admin) ================= -->
         <section id="view-admin" class="hidden space-y-4">
             <!-- FORM LOGIN ADMIN -->
@@ -343,7 +348,7 @@
                                     <input type="number" min="0" id="new-p-stock" placeholder="10" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                                 </div>
                                 <div>
-                                    <label class="font-semibold text-slate-600 block mb-1">Bonus Poin Produk</label>
+                                    <label class="font-semibold text-slate-600 block mb-1">Poin Belanja Produk (per pcs)</label>
                                     <input type="number" min="0" id="new-p-points" placeholder="0" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                                 </div>
                                 <div>
@@ -410,34 +415,31 @@
                             </div>
                         </div>
 
-                        <!-- PENGATURAN POIN -->
-                      <!-- PENGATURAN POIN -->
+                        <!-- PENGATURAN POIN (BERBASIS PRODUK + NILAI TUKAR PER 1 POIN) -->
                         <div id="promo-sec-points" class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-2xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h4 class="font-extrabold text-sm text-amber-900">🪙 Aturan Poin Belanja Pelanggan</h4>
+                                <div>
+                                    <h4 class="font-extrabold text-sm text-amber-900">🪙 Aturan Poin Belanja Produk</h4>
+                                    <p class="text-[11px] text-slate-500">Poin didapat dari setiap produk yang memiliki poin belanja (berlaku untuk pembelian reguler, bundling, maupun tebus murah).</p>
+                                </div>
                                 <label class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl cursor-pointer font-bold text-amber-900">
                                     <input type="checkbox" id="set-points-enabled" checked class="w-4 h-4 accent-amber-600">
                                     <span>Aktifkan Sistem Poin</span>
                                 </label>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <div>
-                                    <label class="font-semibold text-slate-600 block mb-1">Minimal Belanja Dapat Poin (Rp)</label>
-                                    <input type="number" min="0" id="set-point-min-spend" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                </div>
-                                <div>
-                                    <label class="font-semibold text-slate-600 block mb-1">Poin yang Didapat per Kelipatan</label>
-                                    <input type="number" min="0" id="set-point-earn" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
                                 <div>
                                     <label class="font-semibold text-slate-600 block mb-1">Nilai Tukar 1 Poin (Rp)</label>
-                                    <input type="number" min="0" id="set-point-value" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                    <input type="number" min="1" id="set-point-value" value="10" placeholder="Contoh: 10" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl px-3 py-2 text-[11px] text-amber-900">
+                                    Contoh: Jika diisi <strong>10</strong>, maka <strong>1 Poin = Rp 10</strong> (100 Poin = Rp 1.000).
                                 </div>
                             </div>
-                            <button type="button" onclick="savePointSettings()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Aturan Poin</button>
+                            <button type="button" onclick="savePointSettings()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl">💾 Simpan Pengaturan Poin</button>
                         </div>
 
-                        <!-- KELOLA VOUCHER (DENGAN MODE EDIT) -->
+                        <!-- KELOLA VOUCHER -->
                         <div id="promo-sec-vouchers" class="bg-white p-4 rounded-2xl border border-sky-200/80 shadow-2xs space-y-3">
                             <div class="flex items-center justify-between">
                                 <h4 id="voucher-form-title" class="font-extrabold text-sm text-sky-900">🎟️ Buat Voucher Diskon</h4>
@@ -458,7 +460,7 @@
                             <div id="admin-vouchers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
                         </div>
 
-                        <!-- KELOLA BUNDLING -->
+                        <!-- KELOLA BUNDLING (DENGAN AKUMULASI MODAL & HARGA JUAL NORMAL) -->
                         <div id="promo-sec-bundles" class="bg-white p-4 rounded-2xl border border-indigo-200/80 shadow-2xs space-y-3">
                             <div class="flex items-center justify-between">
                                 <h4 id="bundle-form-title" class="font-extrabold text-sm text-indigo-900">📦 Buat Paket Bundling Hemat</h4>
@@ -467,7 +469,7 @@
                             <input type="hidden" id="edit-bundle-id">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <input type="text" id="b-name" placeholder="Nama Paket Bundling" class="border border-slate-200 rounded-xl px-3 py-2">
-                                <input type="number" min="0" id="b-price" placeholder="Harga Paket Bundling (Rp)" class="border border-slate-200 rounded-xl px-3 py-2">
+                                <input type="number" min="0" id="b-price" oninput="updateBundleDraftSummary()" placeholder="Harga Jual Paket Bundling (Rp)" class="border border-slate-200 rounded-xl px-3 py-2">
                                 <input type="file" id="b-img-file" accept="image/*" class="border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] bg-slate-50">
                             </div>
                             <div class="flex flex-wrap gap-2 items-center bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100">
@@ -476,6 +478,27 @@
                                 <button type="button" onclick="addBundleDraftItem()" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl">+ Isi Paket</button>
                             </div>
                             <div id="b-draft-items-list" class="space-y-1"></div>
+
+                            <!-- RINGKASAN AKUMULATIF MODAL, HARGA NORMAL & POIN PAKET -->
+                            <div id="b-draft-summary-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-indigo-50/80 border border-indigo-200/80 p-3 rounded-xl">
+                                <div>
+                                    <p class="text-[10px] text-slate-500 font-semibold">Total Modal (HPP)</p>
+                                    <p id="b-sum-hpp" class="text-xs font-extrabold text-slate-800">Rp 0</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-500 font-semibold">Total Harga Normal</p>
+                                    <p id="b-sum-normal" class="text-xs font-extrabold text-indigo-700">Rp 0</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-500 font-semibold">Estimasi Laba Paket</p>
+                                    <p id="b-sum-profit" class="text-xs font-extrabold text-emerald-700">Rp 0</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-500 font-semibold">Total Poin Paket</p>
+                                    <p id="b-sum-points" class="text-xs font-extrabold text-amber-800">0 Poin</p>
+                                </div>
+                            </div>
+
                             <button type="button" onclick="saveBundleSupabase()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl">💾 Simpan Paket Bundling</button>
                             <div id="admin-bundles-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2"></div>
                         </div>
@@ -503,12 +526,12 @@
                         </div>
                     </div>
 
-                    <!-- TAB 5: PELANGGAN & POIN -->
+                    <!-- TAB 5: PELANGGAN & POIN (DENGAN TOMBOL WA) -->
                     <div id="admin-tab-customers" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="font-extrabold text-sm text-slate-800">👥 Data Pelanggan &amp; Poin</h3>
-                                <p class="text-[11px] text-slate-500">Kelola saldo poin loyalitas pelanggan</p>
+                                <p class="text-[11px] text-slate-500">Hubungi pelanggan via WhatsApp atau kelola saldo poin loyalitas</p>
                             </div>
                             <button type="button" onclick="resetAllCustomerPoints()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-3 py-1.5 rounded-xl">
                                 Reset Semua Poin ke 0
@@ -525,7 +548,7 @@
                         <div id="admin-requests-list" class="space-y-2"></div>
                     </div>
 
-                    <!-- TAB 7: LAPORAN KEUANGAN (DENGAN TOMBOL RESET FILTER) -->
+                    <!-- TAB 7: LAPORAN KEUANGAN -->
                     <div id="admin-tab-reports" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -557,10 +580,10 @@
                         <div id="admin-reports-list" class="space-y-2"></div>
                     </div>
 
-                    <!-- TAB 8: PROFIL TOKO (DENGAN UPLOAD / URL LOGO TOKO) -->
+                    <!-- TAB 8: PROFIL TOKO -->
                     <div id="admin-tab-settings" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
-                            <h3 class="font-extrabold text-sm text-slate-800">⚙️ Pengaturan Profil, Logo &amp; Rekening Toko</h3>
+                            <h3 class="font-extrabold text-sm text-slate-800">⚙️ Pengaturan Profil, Logo, Rekening &amp; Keamanan Toko</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="font-semibold text-slate-600 block mb-1">Nama Toko</label>
@@ -586,6 +609,11 @@
                                     <label class="font-semibold text-slate-600 block mb-1">Atau Upload Logo Toko (Otomatis Kompres)</label>
                                     <input type="file" id="set-store-logo-file" accept="image/*" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] bg-slate-50">
                                 </div>
+                                <div class="sm:col-span-2 bg-rose-50/70 border border-rose-200/80 p-3 rounded-xl space-y-1">
+                                    <label class="font-bold text-rose-900 block">🔐 Kode Otorisasi Hapus Transaksi (PIN Admin)</label>
+                                    <input type="text" id="set-delete-auth-code" placeholder="Masukkan kode rahasia untuk hapus pesanan/laporan (contoh: 123456)" class="w-full border border-rose-200 bg-white rounded-xl px-3 py-2 outline-none focus:border-rose-500">
+                                    <p class="text-[10px] text-rose-700">Kode ini wajib dimasukkan setiap kali menghapus transaksi di daftar Pesanan maupun Laporan (stok produk otomatis dikembalikan ke katalog).</p>
+                                </div>
                                 <div class="sm:col-span-2">
                                     <label class="font-semibold text-slate-600 block mb-1">Daftar Rekening Pembayaran (1 baris 1 rekening, otomatis tampil di Checkout)</label>
                                     <textarea id="set-bank-accounts" rows="3" placeholder="Transfer BSI - 7199953748 a.n ArrahmahMart&#10;Transfer Mandiri - 1400012345678 a.n ArrahmahMart" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
@@ -598,6 +626,7 @@
             </div>
         </section>
     </main>
+
     <!-- FOOTER & BOTTOM NAV MOBILE -->
     <footer class="bg-white border-t border-orange-100 text-center py-4 text-[11px] text-slate-500 pb-20 sm:pb-4">
         <p class="font-bold text-slate-700" id="footer-store-name">ArrahmahMart — Belanja Anda Sedekah Anda</p>
@@ -641,7 +670,7 @@
                 </div>
 
                 <!-- TUKAR POIN BELANJA -->
-                <div class="bg-amber-50/80 border border-amber-200/80 p-3 rounded-2xl flex items-center justify-between gap-2">
+                <div id="modal-points-box" class="bg-amber-50/80 border border-amber-200/80 p-3 rounded-2xl flex items-center justify-between gap-2">
                     <div>
                         <p class="font-bold text-amber-900">🪙 Gunakan Poin Belanja</p>
                         <p class="text-[10px] text-amber-800">Saldo Anda: <strong id="modal-cust-points">0</strong> Poin (Senilai <strong id="modal-points-value">Rp 0</strong>)</p>
@@ -685,89 +714,87 @@
         </div>
     </div>
 
-    <!-- MODAL DETAIL BUNDLING -->
-    <div id="promo-detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden text-xs">
-            <div class="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
-                <h3 id="promo-modal-title" class="font-extrabold text-sm text-indigo-950">Detail Paket</h3>
-                <button type="button" onclick="closePromoDetailModal()" class="w-7 h-7 rounded-full bg-white text-slate-500 font-bold">✕</button>
-            </div>
-            <div id="promo-modal-body" class="p-4 space-y-2.5"></div>
-            <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-                <button type="button" onclick="closePromoDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold">Tutup</button>
-                <button type="button" id="promo-modal-action-btn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">+ Ambil Paket</button>
-            </div>
-        </div>
-    </div>
-
     <!-- MODAL REQUEST PRODUK -->
     <div id="product-request-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden text-xs">
-            <div class="px-4 py-3 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+            <div class="px-4 py-3.5 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
                 <h3 class="font-extrabold text-sm text-amber-950">📝 Request Produk Baru</h3>
                 <button type="button" onclick="closeProductRequestModal()" class="w-7 h-7 rounded-full bg-white text-slate-500 font-bold">✕</button>
             </div>
             <div class="p-4 space-y-2.5">
-                <p class="text-slate-500">Barang yang Anda cari belum ada di katalog? Tuliskan di bawah ini agar kami sediakan!</p>
+                <p class="text-slate-600">Tidak menemukan barang yang dicari? Tuliskan di bawah ini agar kami sediakan untuk Anda.</p>
                 <input type="text" id="req-cust-name" placeholder="Nama Anda *" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                <input type="tel" id="req-cust-phone" placeholder="No. WhatsApp Anda *" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                <input type="text" id="req-prod-name" placeholder="Nama Produk yang Diinginkan *" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                <textarea id="req-prod-note" rows="2" placeholder="Merk / ukuran / jumlah perkiraan..." class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+                <input type="tel" id="req-cust-phone" placeholder="Nomor WhatsApp (0812...) *" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                <input type="text" id="req-prod-name" placeholder="Nama Produk / Merk yang Dicari *" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                <textarea id="req-prod-note" rows="2" placeholder="Ukuran / jumlah / catatan tambahan" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+                <button type="button" onclick="submitProductRequest()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl">Kirim Request ke Admin</button>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL BUNDLING -->
+    <div id="promo-detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden text-xs">
+            <div class="px-4 py-3.5 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+                <h3 id="promo-modal-title" class="font-extrabold text-sm text-indigo-950">📦 Detail Paket</h3>
+                <button type="button" onclick="closePromoDetailModal()" class="w-7 h-7 rounded-full bg-white text-slate-500 font-bold">✕</button>
+            </div>
+            <div id="promo-modal-body" class="p-4 space-y-2.5"></div>
             <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-                <button type="button" onclick="closeProductRequestModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold">Batal</button>
-                <button type="button" onclick="submitProductRequest()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold">Kirim Request</button>
+                <button type="button" onclick="closePromoDetailModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 font-bold text-slate-700">Tutup</button>
+                <button type="button" id="promo-modal-action-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">+ Ambil Paket</button>
             </div>
         </div>
     </div>
 
     <!-- TOAST NOTIFIKASI -->
-    <div id="toast-box" class="fixed top-16 right-4 z-[60] hidden max-w-xs bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg"></div>
+    <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
+        <div id="toast-msg" class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-white/10"></div>
+    </div>
 
     <script>
         // ================= KONFIGURASI SUPABASE =================
-        const SUPABASE_URL = "https://oeoskmyvumfwihbrmfkx.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu";
-
+        const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
         const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-        // ================= STATE GLOBAL & CACHE KEYS =================
-        const CATALOG_CACHE_KEY = 'arrahmahmart_catalog_cache_v3';
-        const CART_STORAGE_KEY = 'arrahmahmart_cart_v3';
-        const VOUCHER_STORAGE_KEY = 'arrahmahmart_voucher_v3';
-        const CUSTOMER_PHONE_KEY = 'arrahmahmart_customer_phone';
+        // ================= STATE GLOBAL =================
+        const CATALOG_CACHE_KEY = 'am_catalog_cache_v2';
+        const CART_STORAGE_KEY = 'am_cart_state_v2';
+        const CUSTOMER_PHONE_KEY = 'am_customer_phone_v2';
 
         let products = [];
-        let orders = [];
         let vouchers = [];
         let bundles = [];
         let tebusMurahList = [];
+        let orders = [];
         let customersList = [];
         let productRequests = [];
         let storeSettings = {
+            id: null,
             store_name: 'ArrahmahMart',
             store_tagline: 'belanja anda sedekah anda',
             admin_wa: '6281234567890',
             store_address: 'Surabaya, Jawa Timur',
             logo_url: '',
-            bank_accounts: 'Transfer BSI - 7199953748 a.n ArrahmahMart',
-            point_min_spend: 50000,
-            point_earn_amount: 10,
-            point_value_rupiah: 100
+            bank_accounts: '',
+            points_enabled: true,
+            point_value_rupiah: 10,
+            delete_auth_code: '123456'
         };
 
         let cart = [];
         let appliedVoucher = null;
-        let bundleDraftItems = [];
         let customerCategoryFilter = 'all';
         let verifiedCustomerPhone = '';
         let currentCustomerPoints = 0;
         let customerPrivateOrders = [];
         let isAdminLoggedIn = false;
+        let bundleDraftItems = [];
         let salesChartInstance = null;
-        let estimatedBytesTransferred = 0;
+        let sessionTransferBytes = 0;
 
-        // ================= UTILITAS DASAR =================
+        // ================= UTILITAS UMUM =================
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -779,51 +806,98 @@
 
         function normalizeIdPhone(raw) {
             let digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
             if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-            if (digits.startsWith('8')) digits = '62' + digits;
+            else if (digits.startsWith('8')) digits = '62' + digits;
             return digits;
         }
 
         function showToast(msg, isError = false) {
             const box = document.getElementById('toast-box');
-            if (!box) return;
-            box.textContent = msg;
-            box.className = `fixed top-16 right-4 z-[60] max-w-xs text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg transition ${isError ? 'bg-rose-600' : 'bg-slate-800'}`;
-            box.classList.remove('hidden');
+            const msgEl = document.getElementById('toast-msg');
+            if (!box || !msgEl) return;
+            msgEl.textContent = msg;
+            msgEl.className = `${isError ? 'bg-rose-600' : 'bg-slate-900/95'} text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-white/10`;
+            box.classList.remove('opacity-0', '-translate-y-2');
             clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-2');
+            }, 3000);
         }
 
         function trackTransferBytes(data) {
             try {
-                const size = new Blob([JSON.stringify(data || '')]).size;
-                estimatedBytesTransferred += size;
+                sessionTransferBytes += new Blob([JSON.stringify(data)]).size;
                 const badge = document.getElementById('quota-usage-badge');
-                if (badge) badge.textContent = `${(estimatedBytesTransferred / 1024).toFixed(1)} KB`;
+                if (badge) badge.textContent = `${(sessionTransferBytes / 1024).toFixed(1)} KB`;
             } catch (e) {}
         }
 
         function saveCartState() {
             try {
-                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-                if (appliedVoucher) {
-                    localStorage.setItem(VOUCHER_STORAGE_KEY, JSON.stringify(appliedVoucher));
-                } else {
-                    localStorage.removeItem(VOUCHER_STORAGE_KEY);
-                }
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ cart, appliedVoucher }));
             } catch (e) {}
         }
 
         function restoreCartState() {
             try {
-                const savedCart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-                if (Array.isArray(savedCart)) cart = savedCart;
-                const savedVoucher = JSON.parse(localStorage.getItem(VOUCHER_STORAGE_KEY) || 'null');
-                if (savedVoucher && savedVoucher.code) appliedVoucher = savedVoucher;
-            } catch (e) {
-                cart = [];
-                appliedVoucher = null;
+                const raw = localStorage.getItem(CART_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.cart)) cart = parsed.cart;
+                if (parsed.appliedVoucher) appliedVoucher = parsed.appliedVoucher;
+            } catch (e) {}
+        }
+
+        // ================= HELPER POIN & HARGA PROMO =================
+        function getBundlePoints(bundle) {
+            const items = Array.isArray(bundle?.items) ? bundle.items : [];
+            return items.reduce((sum, it) => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const unitPts = Number(prod?.points ?? it.points ?? 0);
+                return sum + (unitPts * Number(it.qty || 1));
+            }, 0);
+        }
+
+        function getBundleNormalTotal(bundle) {
+            const items = Array.isArray(bundle?.items) ? bundle.items : [];
+            return items.reduce((sum, it) => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const unitPrice = prod ? Number(prod.price || 0) : Number(it.price || 0);
+                return sum + (unitPrice * Number(it.qty || 1));
+            }, 0);
+        }
+
+        function getTebusPoints(tebusItem) {
+            const prod = products.find(p => String(p.id) === String(tebusItem?.product_id));
+            return Number(prod?.points || 0);
+        }
+
+        function refreshCartItemsFromCatalog() {
+            if (!products.length || !cart.length) return;
+            for (let i = cart.length - 1; i >= 0; i--) {
+                const c = cart[i];
+                if (c.type === 'product') {
+                    const prod = products.find(p => String(p.id) === String(c.productId));
+                    if (prod) {
+                        c.price = getUnitPriceForProduct(prod, c.qty);
+                        c.points = Number(prod.points || 0);
+                    }
+                } else if (c.type === 'bundle') {
+                    const b = bundles.find(x => String(x.id) === String(c.bundleId));
+                    if (b) {
+                        c.price = Number(b.bundle_price || 0);
+                        c.points = getBundlePoints(b);
+                    }
+                } else if (c.type === 'tebus') {
+                    const tm = tebusMurahList.find(x => String(x.id) === String(c.tebusId));
+                    if (tm) {
+                        c.price = Number(tm.tebus_price || 0);
+                        c.points = getTebusPoints(tm);
+                    }
+                }
             }
+            saveCartState();
         }
 
         // ================= CACHE & SINKRONISASI CLOUD =================
@@ -839,6 +913,7 @@
                 if (cached.storeSettings && typeof cached.storeSettings === 'object') {
                     storeSettings = { ...storeSettings, ...cached.storeSettings };
                 }
+                refreshCartItemsFromCatalog();
                 applyStoreSettingsToUI();
                 renderCatalog();
             } catch (e) {}
@@ -877,6 +952,24 @@
             if (footerName) footerName.textContent = `${storeSettings.store_name || 'ArrahmahMart'} — ${storeSettings.store_tagline || 'Belanja Anda Sedekah Anda'}`;
             if (footerAddr) footerAddr.textContent = storeSettings.store_address || 'Surabaya, Jawa Timur';
 
+            const pointsEnabled = storeSettings.points_enabled !== false;
+            const stripPointsBlock = document.getElementById('strip-points-block');
+            const stripPointsDivider = document.getElementById('strip-points-divider');
+            const modalPointsBox = document.getElementById('modal-points-box');
+            if (stripPointsBlock) {
+                stripPointsBlock.classList.toggle('hidden', !pointsEnabled);
+                stripPointsBlock.classList.toggle('flex', pointsEnabled);
+            }
+            if (stripPointsDivider) stripPointsDivider.classList.toggle('hidden', !pointsEnabled);
+            if (modalPointsBox) {
+                modalPointsBox.classList.toggle('hidden', !pointsEnabled);
+                modalPointsBox.classList.toggle('flex', pointsEnabled);
+            }
+            if (!pointsEnabled) {
+                const cb = document.getElementById('use-points-checkbox');
+                if (cb) cb.checked = false;
+            }
+
             const paySelect = document.getElementById('order-payment');
             if (paySelect) {
                 const currentVal = paySelect.value;
@@ -902,10 +995,11 @@
                 document.getElementById('set-store-address').value = storeSettings.store_address || '';
                 const isBase64Logo = String(storeSettings.logo_url || '').startsWith('data:image');
                 document.getElementById('set-store-logo-url').value = isBase64Logo ? '' : (storeSettings.logo_url || '');
+                document.getElementById('set-delete-auth-code').value = storeSettings.delete_auth_code || '123456';
                 document.getElementById('set-bank-accounts').value = storeSettings.bank_accounts || '';
-                document.getElementById('set-point-min-spend').value = Number(storeSettings.point_min_spend || 0);
-                document.getElementById('set-point-earn').value = Number(storeSettings.point_earn_amount || 0);
-                document.getElementById('set-point-value').value = Number(storeSettings.point_value_rupiah || 0);
+                const enabledEl = document.getElementById('set-points-enabled');
+                if (enabledEl) enabledEl.checked = pointsEnabled;
+                document.getElementById('set-point-value').value = Number(storeSettings.point_value_rupiah ?? 10);
             }
         }
 
@@ -932,15 +1026,20 @@
                     storeSettings = { ...storeSettings, ...setRes.data[0] };
                 }
 
+                refreshCartItemsFromCatalog();
                 applyStoreSettingsToUI();
                 saveCatalogToCache();
                 renderCatalog();
                 updateCartUI();
 
+                if (verifiedCustomerPhone) {
+                    await loadCustomerPrivateData();
+                }
+
                 if (isAdminLoggedIn) {
                     await syncAdminPrivateTables();
                 }
-                if (manual) showToast('Data toko berhasil diperbarui!');
+                if (manual) showToast('Data toko & poin berhasil diperbarui!');
             } catch (err) {
                 console.error('Sync cloud error:', err);
                 if (manual) showToast('Gagal terhubung ke server, memakai data lokal.', true);
@@ -979,13 +1078,17 @@
 
         function updateCustomerPointsBadge() {
             const ptsEl = document.getElementById('cust-points-display');
+            const ptsRpEl = document.getElementById('cust-points-rupiah-display');
             const phoneEl = document.getElementById('cust-phone-display');
             const modalPts = document.getElementById('modal-cust-points');
             const modalVal = document.getElementById('modal-points-value');
             const myOrdersLabel = document.getElementById('my-orders-phone-label');
 
-            const pointRupiah = Number(currentCustomerPoints || 0) * Number(storeSettings.point_value_rupiah || 100);
+            const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
+            const pointRupiah = Number(currentCustomerPoints || 0) * unitRp;
+
             if (ptsEl) ptsEl.textContent = `${Number(currentCustomerPoints || 0).toLocaleString('id-ID')} Poin`;
+            if (ptsRpEl) ptsRpEl.textContent = `(= Rp ${pointRupiah.toLocaleString('id-ID')})`;
             if (phoneEl) phoneEl.textContent = verifiedCustomerPhone || 'Belum Terdaftar';
             if (modalPts) modalPts.textContent = Number(currentCustomerPoints || 0).toLocaleString('id-ID');
             if (modalVal) modalVal.textContent = `Rp ${pointRupiah.toLocaleString('id-ID')}`;
@@ -1048,10 +1151,12 @@
             verifiedCustomerPhone = cleanPhone;
             localStorage.setItem(CUSTOMER_PHONE_KEY, cleanPhone);
             await loadCustomerPrivateData();
-            showToast('Nomor WhatsApp tersimpan! Saldo poin & riwayat pesanan dimuat.');
+            updateCartUI();
+            const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
+            showToast(`Saldo poin dimuat: ${currentCustomerPoints} Poin (= Rp ${(currentCustomerPoints * unitRp).toLocaleString('id-ID')})`);
         }
 
-        function changeCustomerPhone() {
+        async function changeCustomerPhone() {
             const input = prompt('Masukkan Nomor WhatsApp Anda (Contoh: 081234567890):', verifiedCustomerPhone || '');
             if (input === null) return;
             const clean = normalizeIdPhone(input);
@@ -1063,8 +1168,9 @@
             localStorage.setItem(CUSTOMER_PHONE_KEY, clean);
             const phoneInput = document.getElementById('order-phone');
             if (phoneInput) phoneInput.value = clean;
-            loadCustomerPrivateData();
-            showToast('Nomor WhatsApp diperbarui!');
+            await loadCustomerPrivateData();
+            updateCartUI();
+            showToast('Nomor WhatsApp tersimpan! Saldo poin & rupiah ditampilkan.');
         }
 
         function toggleMyOrdersPanel() {
@@ -1072,7 +1178,7 @@
             if (!panel) return;
             if (!verifiedCustomerPhone) {
                 changeCustomerPhone();
-                if (!verifiedCustomerPhone) return;
+                return;
             }
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
@@ -1099,7 +1205,7 @@
                         </div>
                         <p class="text-[11px] text-slate-600">${escapeHtml(o.items_summary || '-')}</p>
                         <div class="flex justify-between items-center text-[11px] pt-1 border-t border-slate-200/70">
-                            <span class="text-slate-500">${escapeHtml(o.payment_status || 'Belum Lunas')}</span>
+                            <span class="text-slate-500">${escapeHtml(o.payment_status || 'Belum Lunas')} ${Number(o.points_earned || 0) > 0 ? `• +${o.points_earned} Poin` : ''}</span>
                             <span class="font-extrabold text-orange-600">Rp ${Number(o.total_amount || 0).toLocaleString('id-ID')}</span>
                         </div>
                     </div>
@@ -1177,6 +1283,7 @@
                 return;
             }
 
+            const pointsEnabled = storeSettings.points_enabled !== false;
             const filtered = products.filter(p => {
                 const hasPromo = Number(p.promo_price || 0) > 0 && Number(p.promo_price) < Number(p.price);
                 if (customerCategoryFilter === 'diskon' && !hasPromo) return false;
@@ -1199,6 +1306,7 @@
                 const stockMaxed = stock > 0 && reservedQty >= stock;
                 const variants = String(p.variants || '').split(',').map(v => v.trim()).filter(Boolean);
                 const imgFit = p.img_fit === 'cover' ? 'object-cover' : 'object-contain';
+                const prodPts = Number(p.points || 0);
 
                 return `
                     <div class="bg-white rounded-2xl border border-orange-100/90 shadow-2xs overflow-hidden flex flex-col justify-between">
@@ -1206,7 +1314,7 @@
                             <div class="relative h-36 sm:h-40 bg-orange-50/40 flex items-center justify-center overflow-hidden p-2">
                                 ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full ${imgFit}">` : `<span class="text-3xl">🛍️</span>`}
                                 ${hasPromo ? `<span class="absolute top-2 left-2 bg-rose-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">PROMO</span>` : ''}
-                                ${Number(p.points || 0) > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-900 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${p.points} Poin</span>` : ''}
+                                ${pointsEnabled && prodPts > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-900 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${prodPts} Poin</span>` : ''}
                             </div>
                             <div class="p-3 space-y-1.5">
                                 <h4 class="font-bold text-xs text-slate-800 line-clamp-2 leading-snug">${escapeHtml(p.name)}</h4>
@@ -1321,6 +1429,8 @@
                 return;
             }
 
+            const pointsEnabled = storeSettings.points_enabled !== false;
+
             container.innerHTML = `
                 <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -1330,9 +1440,10 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         ${activeBundles.map(b => {
                             const items = Array.isArray(b.items) ? b.items : [];
-                            const normalTotal = items.reduce((sum, it) => sum + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+                            const normalTotal = getBundleNormalTotal(b);
                             const bundlePrice = Number(b.bundle_price || 0);
                             const saving = Math.max(0, normalTotal - bundlePrice);
+                            const bundlePts = getBundlePoints(b);
                             const firstProd = items.length > 0 ? products.find(p => String(p.id) === String(items[0].product_id)) : null;
                             const imgUrl = b.image_url || firstProd?.image_url || '';
                             const outOfStock = items.some(it => {
@@ -1348,7 +1459,10 @@
                                             ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(b.name)}" class="w-full h-full object-contain">` : `<span class="text-2xl">📦</span>`}
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <span class="inline-block bg-indigo-100 text-indigo-800 text-[9px] font-bold px-2 py-0.5 rounded-full">Paket Hemat</span>
+                                            <div class="flex items-center gap-1 flex-wrap">
+                                                <span class="inline-block bg-indigo-100 text-indigo-800 text-[9px] font-bold px-2 py-0.5 rounded-full">Paket Hemat</span>
+                                                ${pointsEnabled && bundlePts > 0 ? `<span class="inline-block bg-amber-100 text-amber-900 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${bundlePts} Poin</span>` : ''}
+                                            </div>
                                             <h4 class="font-bold text-xs text-slate-800 line-clamp-1 mt-0.5">${escapeHtml(b.name || 'Paket Bundling')}</h4>
                                             <p class="text-[10px] text-slate-500 line-clamp-2 mt-0.5">${items.map(it => `${it.qty}x ${escapeHtml(it.name)}`).join(', ')}</p>
                                             <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
@@ -1399,6 +1513,7 @@
             }
 
             const { qualifyingSubtotal } = getTebusEligibility();
+            const pointsEnabled = storeSettings.points_enabled !== false;
 
             container.innerHTML = `
                 <div class="bg-teal-50/70 border border-teal-200/80 rounded-2xl p-3.5 space-y-2.5">
@@ -1419,6 +1534,7 @@
                             const remainingPhysicalStock = prod ? Math.max(0, Number(prod.stock || 0) - getReservedStockInCart(prod.id)) : 0;
                             const canTake = remainingPhysicalStock > 0 && allowedTotal > inCartQty;
                             const kurangBelanja = Math.max(0, minSpend - qualifyingSubtotal);
+                            const tmPts = getTebusPoints(tm);
 
                             return `
                                 <div class="bg-white rounded-2xl border border-teal-100 p-3 shadow-2xs flex flex-col justify-between gap-2">
@@ -1427,9 +1543,12 @@
                                             ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(tm.product_name)}" class="w-full h-full object-contain">` : `<span class="text-xl">⚡</span>`}
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <span class="inline-block bg-teal-100 text-teal-800 text-[9px] font-bold px-2 py-0.5 rounded-full">
-                                                Min. Belanja Rp ${minSpend.toLocaleString('id-ID')} ${allowMult ? '(Kelipatan)' : ''}
-                                            </span>
+                                            <div class="flex items-center gap-1 flex-wrap">
+                                                <span class="inline-block bg-teal-100 text-teal-800 text-[9px] font-bold px-2 py-0.5 rounded-full">
+                                                    Min. Rp ${minSpend.toLocaleString('id-ID')} ${allowMult ? '(Kelipatan)' : ''}
+                                                </span>
+                                                ${pointsEnabled && tmPts > 0 ? `<span class="inline-block bg-amber-100 text-amber-900 border border-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded-full">+${tmPts} Poin</span>` : ''}
+                                            </div>
                                             <h4 class="font-bold text-xs text-slate-800 line-clamp-1 mt-0.5">${escapeHtml(tm.product_name)}</h4>
                                             <div class="mt-1 flex items-baseline gap-1.5">
                                                 <span class="font-extrabold text-xs sm:text-sm text-teal-700">Rp ${Number(tm.tebus_price || 0).toLocaleString('id-ID')}</span>
@@ -1461,22 +1580,30 @@
             if (!modal || !titleEl || !bodyEl || !actionBtn) return;
 
             const items = Array.isArray(b.items) ? b.items : [];
-            const normalTotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+            const normalTotal = getBundleNormalTotal(b);
+            const bundlePts = getBundlePoints(b);
+            const pointsEnabled = storeSettings.points_enabled !== false;
+
             titleEl.textContent = `📦 ${b.name}`;
             bodyEl.innerHTML = `
                 <p class="text-slate-600">Rincian produk di dalam paket bundling ini:</p>
                 <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 space-y-1.5">
-                    ${items.map(it => `
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="font-semibold text-slate-800">${it.qty}x ${escapeHtml(it.name)}</span>
-                            <span class="text-slate-500">Rp ${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString('id-ID')}</span>
-                        </div>
-                    `).join('')}
+                    ${items.map(it => {
+                        const prod = products.find(p => String(p.id) === String(it.product_id));
+                        const unitPrice = prod ? Number(prod.price || 0) : Number(it.price || 0);
+                        return `
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-semibold text-slate-800">${it.qty}x ${escapeHtml(it.name)}</span>
+                                <span class="text-slate-500">Rp ${(unitPrice * Number(it.qty || 1)).toLocaleString('id-ID')}</span>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
                 <div class="flex justify-between items-center pt-1 font-bold text-xs">
                     <span class="text-slate-500">Harga Normal: <span class="line-through">Rp ${normalTotal.toLocaleString('id-ID')}</span></span>
                     <span class="text-indigo-700 text-sm">Harga Paket: Rp ${Number(b.bundle_price || 0).toLocaleString('id-ID')}</span>
                 </div>
+                ${pointsEnabled && bundlePts > 0 ? `<p class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">🪙 Bonus Poin Paket: +${bundlePts} Poin</p>` : ''}
             `;
             actionBtn.onclick = () => {
                 addBundleToCart(bundleId);
@@ -1553,6 +1680,7 @@
             if (existing) {
                 existing.qty += 1;
                 existing.price = getUnitPriceForProduct(prod, existing.qty);
+                existing.points = Number(prod.points || 0);
             } else {
                 cart.push({
                     key,
@@ -1586,8 +1714,10 @@
                 }
             }
 
+            const bundlePts = getBundlePoints(b);
             if (existing) {
                 existing.qty += 1;
+                existing.points = bundlePts;
             } else {
                 cart.push({
                     key: `bundle_${b.id}`,
@@ -1596,7 +1726,7 @@
                     name: `Paket: ${b.name}`,
                     price: Number(b.bundle_price || 0),
                     qty: 1,
-                    points: 0,
+                    points: bundlePts,
                     items
                 });
             }
@@ -1629,8 +1759,10 @@
                 return;
             }
 
+            const tmPts = getTebusPoints(tm);
             if (existing) {
                 existing.qty = nextQty;
+                existing.points = tmPts;
             } else {
                 cart.push({
                     key: `tebus_${tm.id}`,
@@ -1640,7 +1772,7 @@
                     name: `[Tebus Murah] ${tm.product_name}`,
                     price: Number(tm.tebus_price || 0),
                     qty: 1,
-                    points: 0
+                    points: tmPts
                 });
             }
             saveCartState();
@@ -1728,18 +1860,19 @@
             }
 
             const afterVoucher = Math.max(0, subtotal - voucherDiscount);
-            const usePointsChecked = Boolean(document.getElementById('use-points-checkbox')?.checked);
-            const pointUnitRupiah = Number(storeSettings.point_value_rupiah || 100);
+            const pointsEnabled = storeSettings.points_enabled !== false;
+            const usePointsChecked = pointsEnabled && Boolean(document.getElementById('use-points-checkbox')?.checked);
+            const pointUnitRupiah = Math.max(1, Number(storeSettings.point_value_rupiah ?? 10));
             const maxPointsRupiah = Number(currentCustomerPoints || 0) * pointUnitRupiah;
             const pointsDiscount = usePointsChecked ? Math.min(afterVoucher, maxPointsRupiah) : 0;
             const pointsUsed = pointUnitRupiah > 0 ? Math.ceil(pointsDiscount / pointUnitRupiah) : 0;
 
             const grandTotal = Math.max(0, afterVoucher - pointsDiscount);
-            const minSpendEarn = Number(storeSettings.point_min_spend || 50000);
-            const earnPerStep = Number(storeSettings.point_earn_amount || 10);
-            const itemBonusPoints = cart.reduce((s, c) => s + (Number(c.points || 0) * Number(c.qty || 1)), 0);
-            const spendPoints = minSpendEarn > 0 ? Math.floor(grandTotal / minSpendEarn) * earnPerStep : 0;
-            const totalEarnedPoints = itemBonusPoints + spendPoints;
+
+            // Poin murni didapat dari produk yang memiliki poin (berlaku untuk reguler, bundling, dan tebus murah)
+            const totalEarnedPoints = pointsEnabled
+                ? cart.reduce((s, c) => s + (Number(c.points || 0) * Number(c.qty || 1)), 0)
+                : 0;
 
             return {
                 subtotal,
@@ -1793,6 +1926,9 @@
             const modal = document.getElementById('cart-modal');
             if (!modal) return;
             if (open) {
+                if (verifiedCustomerPhone) {
+                    loadCustomerPrivateData().then(() => updateCartUI());
+                }
                 updateCartUI();
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
@@ -1805,6 +1941,7 @@
         function updateCartUI() {
             const totalQty = cart.reduce((s, c) => s + Number(c.qty || 0), 0);
             const totals = calculateCartTotals();
+            const pointsEnabled = storeSettings.points_enabled !== false;
 
             const headerBadge = document.getElementById('header-cart-badge');
             const catalogBadge = document.getElementById('cart-count-badge');
@@ -1824,7 +1961,10 @@
                         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 p-2.5 rounded-xl">
                             <div class="min-w-0 flex-1">
                                 <p class="font-bold text-slate-800 truncate">${escapeHtml(c.name)}</p>
-                                <p class="text-[11px] text-orange-600 font-semibold">Rp ${Number(c.price).toLocaleString('id-ID')} × ${c.qty}</p>
+                                <p class="text-[11px] text-orange-600 font-semibold">
+                                    Rp ${Number(c.price).toLocaleString('id-ID')} × ${c.qty}
+                                    ${pointsEnabled && Number(c.points || 0) > 0 ? `<span class="text-amber-700 ml-1">(+${Number(c.points) * Number(c.qty)} Poin)</span>` : ''}
+                                </p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" onclick="updateCartQty('${escapeHtml(c.key)}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">-</button>
@@ -1872,8 +2012,9 @@
             document.getElementById('cart-grand-total-display').textContent = `Rp ${totals.grandTotal.toLocaleString('id-ID')}`;
             const earnHint = document.getElementById('cart-earn-points-hint');
             if (earnHint) {
-                earnHint.textContent = totals.totalEarnedPoints > 0
-                    ? `✨ Estimasi poin didapat setelah pesanan selesai: +${totals.totalEarnedPoints} Poin`
+                const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
+                earnHint.textContent = (pointsEnabled && totals.totalEarnedPoints > 0)
+                    ? `✨ Estimasi poin produk setelah pesanan selesai: +${totals.totalEarnedPoints} Poin (= Rp ${(totals.totalEarnedPoints * unitRp).toLocaleString('id-ID')})`
                     : '';
             }
             updateCustomerPointsBadge();
@@ -1950,11 +2091,12 @@
 
                 cart = [];
                 appliedVoucher = null;
+                const usePtsCb = document.getElementById('use-points-checkbox');
+                if (usePtsCb) usePtsCb.checked = false;
                 saveCartState();
                 updateCartUI();
                 toggleCartModal(false);
                 await syncFromCloud(false);
-                await loadCustomerPrivateData();
 
                 const noticeBox = document.getElementById('customer-order-notice');
                 if (noticeBox) {
@@ -1977,11 +2119,22 @@
                 }
             }
         }
+
         // ================= REQUEST PRODUK & WA ADMIN =================
         function openAdminWaChat() {
             const adminWa = normalizeIdPhone(storeSettings.admin_wa || '6281234567890');
             const msg = `Assalamu'alaikum ${storeSettings.store_name || 'ArrahmahMart'}, saya ingin bertanya seputar produk/pesanan.`;
             window.open(`https://wa.me/${adminWa}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function openCustomerWaChat(phone, name) {
+            const clean = normalizeIdPhone(phone);
+            if (clean.length < 10) {
+                showToast('Nomor WhatsApp pelanggan tidak valid.', true);
+                return;
+            }
+            const msg = `Assalamu'alaikum Kak ${name || 'Pelanggan'}, kami dari *${storeSettings.store_name || 'ArrahmahMart'}*...`;
+            window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
         function openProductRequestModal() {
@@ -2246,7 +2399,7 @@
             }
         }
 
-        // ================= MANAJEMEN PESANAN ADMIN =================
+        // ================= MANAJEMEN PESANAN & HAPUS OTORISASI =================
         function renderAdminOrders() {
             const container = document.getElementById('admin-orders-list');
             if (!container) return;
@@ -2273,19 +2426,22 @@
                             <span class="font-extrabold text-slate-800">#${escapeHtml(String(o.order_code || o.id))}</span>
                             <span class="text-slate-500 ml-1">• ${escapeHtml(o.customer_name)} (${escapeHtml(o.customer_phone)})</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" onclick="toggleOrderPaymentStatus('${escapeHtml(String(o.id))}', '${escapeHtml(o.payment_status || 'Belum Lunas')}')" class="px-2.5 py-1 rounded-lg font-bold text-[11px] ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                                 ${escapeHtml(o.payment_status || 'Belum Lunas')}
                             </button>
                             <select onchange="updateAdminOrderStatus('${escapeHtml(String(o.id))}', this.value)" class="border border-slate-200 rounded-lg px-2 py-1 font-bold text-[11px] bg-slate-50">
                                 ${['Menunggu Konfirmasi', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                             </select>
+                            <button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(o.id))}', '${escapeHtml(String(o.order_code || o.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                                🗑️ Hapus
+                            </button>
                         </div>
                     </div>
                     <p class="text-slate-600">${escapeHtml(o.items_summary || '-')}</p>
                     <p class="text-[11px] text-slate-500">📍 ${escapeHtml(o.customer_address || '-')} • 💳 ${escapeHtml(o.payment_method || '-')}</p>
                     <div class="flex justify-between items-center pt-1">
-                        <span class="text-[10px] text-slate-400">${o.created_at ? new Date(o.created_at).toLocaleString('id-ID') : ''}</span>
+                        <span class="text-[10px] text-slate-400">${o.created_at ? new Date(o.created_at).toLocaleString('id-ID') : ''} ${Number(o.points_earned || 0) > 0 ? `• Bonus +${o.points_earned} Poin` : ''}</span>
                         <span class="font-extrabold text-sm text-orange-600">Rp ${Number(o.total_amount || 0).toLocaleString('id-ID')}</span>
                     </div>
                 </div>
@@ -2305,22 +2461,33 @@
 
         async function updateAdminOrderStatus(orderId, newStatus) {
             const ord = orders.find(o => String(o.id) === String(orderId));
-            const prevStatus = ord?.status;
             const { error } = await sbClient.from('orders').update({ status: newStatus }).eq('id', orderId);
             if (error) {
-                showToast('Gagal memperbarui status pesanan.', true);
+                showToast('Gagal memperbarui status pesanan: ' + error.message, true);
                 return;
-            }
-            if (ord && newStatus === 'Selesai' && prevStatus !== 'Selesai' && Number(ord.points_earned || 0) > 0) {
-                const { data: cust } = await sbClient.from('customers').select('*').eq('phone', ord.customer_phone).maybeSingle();
-                if (cust) {
-                    await sbClient.from('customers').update({
-                        points: Number(cust.points || 0) + Number(ord.points_earned || 0)
-                    }).eq('id', cust.id);
-                }
             }
             showToast(`Status pesanan #${ord?.order_code || orderId} diperbarui: ${newStatus}`);
             await syncAdminPrivateTables();
+        }
+
+        async function deleteOrderWithAuth(orderId, orderCode) {
+            const inputCode = prompt(`⚠️ HAPUS TRANSAKSI #${orderCode}\nStok produk di dalam transaksi ini akan otomatis dikembalikan ke katalog.\n\nMasukkan Kode Otorisasi Penghapusan:`);
+            if (inputCode === null) return;
+            if (!inputCode.trim()) {
+                showToast('Kode otorisasi wajib diisi.', true);
+                return;
+            }
+            try {
+                const { error } = await sbClient.rpc('delete_order_with_restore', {
+                    p_order_id: orderId,
+                    p_auth_code: inputCode.trim()
+                });
+                if (error) throw error;
+                showToast(`Transaksi #${orderCode} dihapus & stok produk dikembalikan!`);
+                await syncFromCloud(false);
+            } catch (err) {
+                showToast(err.message || 'Kode otorisasi salah atau gagal menghapus transaksi.', true);
+            }
         }
 
         // ================= CRUD PRODUK ADMIN =================
@@ -2342,7 +2509,7 @@
                         <div class="min-w-0">
                             <p class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
                             <p class="text-orange-600 font-extrabold">Rp ${Number(p.price || 0).toLocaleString('id-ID')} ${Number(p.promo_price) > 0 ? `<span class="text-emerald-600">(Promo: Rp ${Number(p.promo_price).toLocaleString('id-ID')})</span>` : ''}</p>
-                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock}</strong> • HPP: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')}</p>
+                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock}</strong> • HPP: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')} • Poin: <strong>${Number(p.points || 0)}</strong></p>
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
@@ -2499,7 +2666,7 @@
 
         // ================= KELOLA PROMO ADMIN (VOUCHER, BUNDLING, TEBUS MURAH) =================
         function renderAdminPromos() {
-            const prodOpts = products.map(p => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (Rp ${Number(p.price).toLocaleString('id-ID')})</option>`).join('');
+            const prodOpts = products.map(p => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (Modal: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')} | Jual: Rp ${Number(p.price).toLocaleString('id-ID')})</option>`).join('');
             const bSelect = document.getElementById('b-item-prod-select');
             const tmSelect = document.getElementById('tm-prod-select');
             if (bSelect) bSelect.innerHTML = prodOpts;
@@ -2523,18 +2690,22 @@
 
             const bList = document.getElementById('admin-bundles-list');
             if (bList) {
-                bList.innerHTML = bundles.map(b => `
-                    <div class="border border-indigo-200 rounded-xl p-2.5 flex justify-between items-center bg-indigo-50/40">
-                        <div class="min-w-0 pr-2">
-                            <p class="font-extrabold text-indigo-950 truncate">${escapeHtml(b.name || 'Paket Bundling')}</p>
-                            <p class="text-[10px] text-slate-600">Rp ${Number(b.bundle_price || 0).toLocaleString('id-ID')} • ${(b.items || []).length} item</p>
+                bList.innerHTML = bundles.map(b => {
+                    const normTot = getBundleNormalTotal(b);
+                    const ptsTot = getBundlePoints(b);
+                    return `
+                        <div class="border border-indigo-200 rounded-xl p-2.5 flex justify-between items-center bg-indigo-50/40">
+                            <div class="min-w-0 pr-2">
+                                <p class="font-extrabold text-indigo-950 truncate">${escapeHtml(b.name || 'Paket Bundling')}</p>
+                                <p class="text-[10px] text-slate-600">Paket Rp ${Number(b.bundle_price || 0).toLocaleString('id-ID')} <span class="line-through text-slate-400">Rp ${normTot.toLocaleString('id-ID')}</span> • +${ptsTot} Poin</p>
+                            </div>
+                            <div class="flex gap-1.5 shrink-0">
+                                <button type="button" onclick="startEditBundle('${escapeHtml(String(b.id))}')" class="text-sky-700 font-bold">Edit</button>
+                                <button type="button" onclick="deleteBundleSupabase('${escapeHtml(String(b.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                            </div>
                         </div>
-                        <div class="flex gap-1.5 shrink-0">
-                            <button type="button" onclick="startEditBundle('${escapeHtml(String(b.id))}')" class="text-sky-700 font-bold">Edit</button>
-                            <button type="button" onclick="deleteBundleSupabase('${escapeHtml(String(b.id))}')" class="text-rose-600 font-bold">Hapus</button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
 
             const tmList = document.getElementById('admin-tebus-list');
@@ -2543,7 +2714,7 @@
                     <div class="border border-teal-200 rounded-xl p-2.5 flex justify-between items-center bg-teal-50/40">
                         <div class="min-w-0 pr-2">
                             <p class="font-extrabold text-teal-950 truncate">${escapeHtml(tm.product_name)}</p>
-                            <p class="text-[10px] text-slate-600">Tebus Rp ${Number(tm.tebus_price || 0).toLocaleString('id-ID')} (Min. Rp ${Number(tm.min_spend || 0).toLocaleString('id-ID')})</p>
+                            <p class="text-[10px] text-slate-600">Tebus Rp ${Number(tm.tebus_price || 0).toLocaleString('id-ID')} (Min. Rp ${Number(tm.min_spend || 0).toLocaleString('id-ID')}) • +${getTebusPoints(tm)} Poin</p>
                         </div>
                         <div class="flex gap-1.5 shrink-0">
                             <button type="button" onclick="startEditTebus('${escapeHtml(String(tm.id))}')" class="text-sky-700 font-bold">Edit</button>
@@ -2552,21 +2723,21 @@
                     </div>
                 `).join('');
             }
+            updateBundleDraftSummary();
         }
 
         async function savePointSettings() {
-            const point_min_spend = Math.max(0, Number(document.getElementById('set-point-min-spend').value || 0));
-            const point_earn_amount = Math.max(0, Number(document.getElementById('set-point-earn').value || 0));
-            const point_value_rupiah = Math.max(0, Number(document.getElementById('set-point-value').value || 0));
-            const payload = { ...storeSettings, point_min_spend, point_earn_amount, point_value_rupiah };
+            const points_enabled = Boolean(document.getElementById('set-points-enabled')?.checked);
+            const point_value_rupiah = Math.max(1, Number(document.getElementById('set-point-value').value || 10));
+            const payload = { ...storeSettings, points_enabled, point_value_rupiah };
             const { error } = storeSettings.id
                 ? await sbClient.from('store_settings').update(payload).eq('id', storeSettings.id)
                 : await sbClient.from('store_settings').insert([payload]);
             if (error) {
-                showToast('Gagal menyimpan aturan poin.', true);
+                showToast('Gagal menyimpan pengaturan poin: ' + error.message, true);
                 return;
             }
-            showToast('Aturan poin belanja disimpan!');
+            showToast(`Pengaturan poin disimpan (${points_enabled ? 'Aktif' : 'Nonaktif'} • 1 Poin = Rp ${point_value_rupiah})!`);
             await syncFromCloud(false);
         }
 
@@ -2633,20 +2804,69 @@
             const prod = products.find(p => String(p.id) === String(prodId));
             if (!prod) return;
             const existing = bundleDraftItems.find(x => String(x.product_id) === String(prod.id));
-            if (existing) existing.qty += qty;
-            else bundleDraftItems.push({ product_id: prod.id, name: prod.name, price: Number(prod.price || 0), qty });
+            if (existing) {
+                existing.qty += qty;
+                existing.hpp = Number(prod.hpp || 0);
+                existing.price = Number(prod.price || 0);
+                existing.points = Number(prod.points || 0);
+            } else {
+                bundleDraftItems.push({
+                    product_id: prod.id,
+                    name: prod.name,
+                    hpp: Number(prod.hpp || 0),
+                    price: Number(prod.price || 0),
+                    points: Number(prod.points || 0),
+                    qty
+                });
+            }
             renderBundleDraftItems();
+        }
+
+        function updateBundleDraftSummary() {
+            let totalHpp = 0;
+            let totalNormal = 0;
+            let totalPts = 0;
+            bundleDraftItems.forEach(it => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const qty = Number(it.qty || 1);
+                const hpp = prod ? Number(prod.hpp || 0) : Number(it.hpp || 0);
+                const price = prod ? Number(prod.price || 0) : Number(it.price || 0);
+                const pts = prod ? Number(prod.points || 0) : Number(it.points || 0);
+                totalHpp += hpp * qty;
+                totalNormal += price * qty;
+                totalPts += pts * qty;
+            });
+            const bundlePrice = Math.max(0, Number(document.getElementById('b-price')?.value || 0));
+            const estProfit = bundlePrice > 0 ? (bundlePrice - totalHpp) : 0;
+
+            const hppEl = document.getElementById('b-sum-hpp');
+            const normEl = document.getElementById('b-sum-normal');
+            const profEl = document.getElementById('b-sum-profit');
+            const ptsEl = document.getElementById('b-sum-points');
+            if (hppEl) hppEl.textContent = `Rp ${totalHpp.toLocaleString('id-ID')}`;
+            if (normEl) normEl.textContent = `Rp ${totalNormal.toLocaleString('id-ID')}`;
+            if (profEl) {
+                profEl.textContent = bundlePrice > 0 ? `Rp ${estProfit.toLocaleString('id-ID')}` : 'Isi harga paket';
+                profEl.className = `text-xs font-extrabold ${estProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+            }
+            if (ptsEl) ptsEl.textContent = `${totalPts} Poin`;
         }
 
         function renderBundleDraftItems() {
             const list = document.getElementById('b-draft-items-list');
             if (!list) return;
-            list.innerHTML = bundleDraftItems.map((it, idx) => `
-                <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg">
-                    <span>${it.qty}x ${escapeHtml(it.name)} (Rp ${(it.price * it.qty).toLocaleString('id-ID')})</span>
-                    <button type="button" onclick="bundleDraftItems.splice(${idx},1);renderBundleDraftItems()" class="text-rose-600 font-bold">✕</button>
-                </div>
-            `).join('');
+            list.innerHTML = bundleDraftItems.map((it, idx) => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const hpp = prod ? Number(prod.hpp || 0) : Number(it.hpp || 0);
+                const price = prod ? Number(prod.price || 0) : Number(it.price || 0);
+                return `
+                    <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg">
+                        <span>${it.qty}x ${escapeHtml(it.name)} (Modal: Rp ${(hpp * it.qty).toLocaleString('id-ID')} | Jual: Rp ${(price * it.qty).toLocaleString('id-ID')})</span>
+                        <button type="button" onclick="bundleDraftItems.splice(${idx},1);renderBundleDraftItems()" class="text-rose-600 font-bold">✕</button>
+                    </div>
+                `;
+            }).join('');
+            updateBundleDraftSummary();
         }
 
         function startEditBundle(id) {
@@ -2776,24 +2996,57 @@
             await syncFromCloud(false);
         }
 
-        // ================= PELANGGAN, REQUEST, LAPORAN & PENGATURAN TOKO =================
+        // ================= PELANGGAN (DENGAN TOMBOL WA & UBAH POIN), REQUEST, LAPORAN & TOKO =================
         function renderAdminCustomers() {
             const list = document.getElementById('admin-customers-list');
             if (!list) return;
-            list.innerHTML = customersList.map(c => `
-                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex justify-between items-center">
-                    <div>
-                        <p class="font-bold text-slate-800">${escapeHtml(c.name || 'Pelanggan')}</p>
-                        <p class="text-[11px] text-slate-500">${escapeHtml(c.phone || '-')}</p>
+            if (customersList.length === 0) {
+                list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl text-center text-slate-400">Belum ada data pelanggan terdaftar.</div>`;
+                return;
+            }
+            const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
+            list.innerHTML = customersList.map(c => {
+                const pts = Number(c.points || 0);
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 truncate">${escapeHtml(c.name || 'Pelanggan')}</p>
+                            <p class="text-[11px] text-slate-500">${escapeHtml(c.phone || '-')}</p>
+                            <p class="text-[10px] text-emerald-700 font-semibold mt-0.5">${pts} Poin (= Rp ${(pts * unitRp).toLocaleString('id-ID')})</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openCustomerWaChat('${escapeHtml(String(c.phone || ''))}', '${escapeHtml(String(c.name || ''))}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+                                <span>💬</span><span>WA</span>
+                            </button>
+                            <button type="button" onclick="editCustomerPointsManual('${escapeHtml(String(c.id))}', ${pts})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-2.5 py-1.5 rounded-xl">
+                                Ubah Poin
+                            </button>
+                        </div>
                     </div>
-                    <span class="bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-xl">${Number(c.points || 0)} Poin</span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
+        }
+
+        async function editCustomerPointsManual(custId, currentPts) {
+            const val = prompt('Masukkan jumlah poin baru untuk pelanggan ini:', String(currentPts));
+            if (val === null) return;
+            const newPts = Math.max(0, Math.floor(Number(val)));
+            if (Number.isNaN(newPts)) {
+                showToast('Masukkan angka poin yang valid.', true);
+                return;
+            }
+            const { error } = await sbClient.from('customers').update({ points: newPts }).eq('id', custId);
+            if (error) {
+                showToast('Gagal mengubah poin: ' + error.message, true);
+                return;
+            }
+            showToast('Saldo poin pelanggan diperbarui!');
+            await syncAdminPrivateTables();
         }
 
         async function resetAllCustomerPoints() {
             if (!confirm('Yakin ingin mereset seluruh poin semua pelanggan menjadi 0?')) return;
-            const { error } = await sbClient.from('customers').update({ points: 0 }).gte('points', 0);
+            const { error } = await sbClient.from('customers').update({ points: 0 }).not('id', 'is', null);
             if (error) {
                 showToast('Gagal reset poin: ' + error.message, true);
                 return;
@@ -2821,7 +3074,8 @@
                             <p class="text-[11px] text-slate-500 mt-0.5">Peminta: ${escapeHtml(r.customer_name)} (${escapeHtml(r.customer_phone)}) • ${escapeHtml(r.note || '-')}</p>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="toggleProductRequestStatus('${escapeHtml(String(r.id))}', '${escapeHtml(r.status || 'Menunggu')}')" class="bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1 rounded-lg">
+                            <button type="button" onclick="openCustomerWaChat('${escapeHtml(String(r.customer_phone || ''))}', '${escapeHtml(String(r.customer_name || ''))}')" class="bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg">💬 WA</button>
+                            <button type="button" onclick="toggleProductRequestStatus('${escapeHtml(String(r.id))}', '${escapeHtml(r.status || 'Menunggu')}')" class="bg-sky-50 text-sky-700 font-bold px-2.5 py-1 rounded-lg">
                                 ${isDone ? 'Tandai Menunggu' : 'Tandai Tersedia'}
                             </button>
                             <button type="button" onclick="deleteProductRequest('${escapeHtml(String(r.id))}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">Hapus</button>
@@ -2894,10 +3148,13 @@
                         <p class="font-extrabold text-slate-800">#${escapeHtml(String(o.order_code || o.id))} — ${escapeHtml(o.customer_name)}</p>
                         <p class="text-[10px] text-slate-500">${o.created_at ? new Date(o.created_at).toLocaleDateString('id-ID') : ''} • ${escapeHtml(o.status)}</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="font-extrabold text-orange-600">Rp ${Number(o.total_amount || 0).toLocaleString('id-ID')}</span>
                         <button type="button" onclick="toggleOrderPaymentStatus('${escapeHtml(String(o.id))}', '${escapeHtml(o.payment_status || 'Belum Lunas')}')" class="px-2.5 py-1 rounded-lg font-bold text-[11px] ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                             ${escapeHtml(o.payment_status || 'Belum Lunas')}
+                        </button>
+                        <button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(o.id))}', '${escapeHtml(String(o.order_code || o.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                            🗑️ Hapus
                         </button>
                     </div>
                 </div>
@@ -2933,6 +3190,12 @@
                 logo_url = logoUrlInput;
             }
 
+            const deleteCodeInput = document.getElementById('set-delete-auth-code').value.trim();
+            if (!deleteCodeInput) {
+                showToast('Kode otorisasi hapus transaksi tidak boleh kosong.', true);
+                return;
+            }
+
             const payload = {
                 ...storeSettings,
                 store_name: document.getElementById('set-store-name').value.trim() || 'ArrahmahMart',
@@ -2940,6 +3203,7 @@
                 admin_wa: normalizeIdPhone(document.getElementById('set-admin-wa').value),
                 store_address: document.getElementById('set-store-address').value.trim(),
                 logo_url,
+                delete_auth_code: deleteCodeInput,
                 bank_accounts: document.getElementById('set-bank-accounts').value.trim()
             };
             const { error } = storeSettings.id
@@ -2950,7 +3214,7 @@
                 return;
             }
             document.getElementById('set-store-logo-file').value = '';
-            showToast('Profil, logo & rekening toko berhasil diperbarui!');
+            showToast('Profil, logo, kode otorisasi & rekening toko berhasil diperbarui!');
             await syncFromCloud(false);
         }
 
@@ -2961,112 +3225,9 @@
             hydrateFromCache();
             updateCartUI();
             handleRouteChange();
+            await syncFromCloud(false);
             await restoreCustomerSession();
-            await syncFromCloud(false);
         });
-        // Pastikan status aktif/nonaktif poin ikut dimuat ke UI Admin & Keranjang
-        const _origApplySettings = applyStoreSettingsToUI;
-        applyStoreSettingsToUI = function() {
-            _origApplySettings();
-            const enabledEl = document.getElementById('set-points-enabled');
-            if (enabledEl) enabledEl.checked = storeSettings.points_enabled !== false;
-            const pointsBox = document.getElementById('use-points-checkbox')?.closest('div');
-            if (pointsBox) {
-                pointsBox.classList.toggle('hidden', storeSettings.points_enabled === false);
-                pointsBox.classList.toggle('flex', storeSettings.points_enabled !== false);
-            }
-        };
-
-        // Otomatis muat ulang saldo poin pelanggan setiap kali syncFromCloud atau buka keranjang
-        const _origSyncFromCloud = syncFromCloud;
-        syncFromCloud = async function(manual = false) {
-            await _origSyncFromCloud(manual);
-            if (verifiedCustomerPhone) {
-                await loadCustomerPrivateData();
-                updateCartUI();
-            }
-        };
-
-        const _origToggleCartModal = toggleCartModal;
-        toggleCartModal = function(open) {
-            _origToggleCartModal(open);
-            if (open && verifiedCustomerPhone) {
-                loadCustomerPrivateData().then(() => updateCartUI());
-            }
-        };
-
-        // Simpan pengaturan aktif/nonaktif poin
-        savePointSettings = async function() {
-            const points_enabled = Boolean(document.getElementById('set-points-enabled')?.checked);
-            const point_min_spend = Math.max(0, Number(document.getElementById('set-point-min-spend').value || 0));
-            const point_earn_amount = Math.max(0, Number(document.getElementById('set-point-earn').value || 0));
-            const point_value_rupiah = Math.max(0, Number(document.getElementById('set-point-value').value || 0));
-            const payload = { ...storeSettings, points_enabled, point_min_spend, point_earn_amount, point_value_rupiah };
-            const { error } = storeSettings.id
-                ? await sbClient.from('store_settings').update(payload).eq('id', storeSettings.id)
-                : await sbClient.from('store_settings').insert([payload]);
-            if (error) {
-                showToast('Gagal menyimpan aturan poin: ' + error.message, true);
-                return;
-            }
-            showToast(`Aturan poin disimpan (${points_enabled ? 'Aktif' : 'Nonaktif'})!`);
-            await syncFromCloud(false);
-        };
-
-        // Panggil RPC grant_order_points_safe saat Admin menyelesaikan pesanan
-        updateAdminOrderStatus = async function(orderId, newStatus) {
-            const ord = orders.find(o => String(o.id) === String(orderId));
-            const prevStatus = ord?.status;
-            const { error } = await sbClient.from('orders').update({ status: newStatus }).eq('id', orderId);
-            if (error) {
-                showToast('Gagal memperbarui status pesanan: ' + error.message, true);
-                return;
-            }
-            if (ord && newStatus === 'Selesai' && prevStatus !== 'Selesai') {
-                await sbClient.rpc('grant_order_points_safe', { p_order_id: orderId });
-            }
-            showToast(`Status pesanan #${ord?.order_code || orderId} diperbarui: ${newStatus}`);
-            await syncAdminPrivateTables();
-        };
-
-        // Tambahkan tombol Edit Poin manual di daftar Pelanggan Admin
-        renderAdminCustomers = function() {
-            const list = document.getElementById('admin-customers-list');
-            if (!list) return;
-            if (customersList.length === 0) {
-                list.innerHTML = `<div class="col-span-full bg-white p-5 rounded-2xl text-center text-slate-400">Belum ada data pelanggan terdaftar.</div>`;
-                return;
-            }
-            list.innerHTML = customersList.map(c => `
-                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex justify-between items-center gap-2">
-                    <div class="min-w-0">
-                        <p class="font-bold text-slate-800 truncate">${escapeHtml(c.name || 'Pelanggan')}</p>
-                        <p class="text-[11px] text-slate-500">${escapeHtml(c.phone || '-')}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-xl">${Number(c.points || 0)} Poin</span>
-                        <button type="button" onclick="editCustomerPointsManual('${escapeHtml(String(c.id))}', ${Number(c.points || 0)})" class="bg-sky-50 text-sky-700 font-bold px-2.5 py-1 rounded-lg">Ubah</button>
-                    </div>
-                </div>
-            `).join('');
-        };
-
-        async function editCustomerPointsManual(custId, currentPts) {
-            const val = prompt('Masukkan jumlah poin baru untuk pelanggan ini:', String(currentPts));
-            if (val === null) return;
-            const newPts = Math.max(0, Math.floor(Number(val)));
-            if (Number.isNaN(newPts)) {
-                showToast('Masukkan angka poin yang valid.', true);
-                return;
-            }
-            const { error } = await sbClient.from('customers').update({ points: newPts }).eq('id', custId);
-            if (error) {
-                showToast('Gagal mengubah poin: ' + error.message, true);
-                return;
-            }
-            showToast('Saldo poin pelanggan diperbarui!');
-            await syncAdminPrivateTables();
-        }
     </script>
 </body>
 </html>
