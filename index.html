@@ -110,7 +110,7 @@
                             <div class="flex items-center gap-1.5 mt-0.5">
                                 <span class="text-[10px] text-slate-500" id="cust-phone-display">Belum Terdaftar</span>
                                 <span>•</span>
-                                <button type="button" onclick="changeCustomerPhone()" class="text-[10px] text-orange-600 font-semibold hover:underline leading-tight">Ubah / Daftar No WA</button>
+                                <button type="button" onclick="openCustomerPhoneModal()" class="text-[10px] text-orange-600 font-semibold hover:underline leading-tight">Ubah / Daftar No WA</button>
                             </div>
                         </div>
                     </div>
@@ -612,7 +612,7 @@
                                 <div class="sm:col-span-2 bg-rose-50/70 border border-rose-200/80 p-3 rounded-xl space-y-1">
                                     <label class="font-bold text-rose-900 block">🔐 Kode Otorisasi Hapus Transaksi (PIN Admin)</label>
                                     <input type="text" id="set-delete-auth-code" placeholder="Masukkan kode rahasia untuk hapus pesanan/laporan (contoh: 123456)" class="w-full border border-rose-200 bg-white rounded-xl px-3 py-2 outline-none focus:border-rose-500">
-                                    <p class="text-[10px] text-rose-700">Kode ini wajib dimasukkan setiap kali menghapus transaksi di daftar Pesanan maupun Laporan (stok produk otomatis dikembalikan ke katalog).</p>
+                                    <p class="text-[10px] text-rose-700">Kode ini wajib dimasukkan setiap kali menghapus transaksi di daftar Pesanan maupun Laporan (stok produk, kuota voucher &amp; poin otomatis dikembalikan).</p>
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="font-semibold text-slate-600 block mb-1">Daftar Rekening Pembayaran (1 baris 1 rekening, otomatis tampil di Checkout)</label>
@@ -714,6 +714,24 @@
         </div>
     </div>
 
+    <!-- MODAL INPUT / UBAH NOMOR WA PELANGGAN (RAMAH MOBILE & WEBVIEW) -->
+    <div id="customer-phone-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden text-xs">
+            <div class="px-4 py-3.5 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-amber-950">📱 Nomor WhatsApp Pelanggan</h3>
+                <button type="button" onclick="closeCustomerPhoneModal()" class="w-7 h-7 rounded-full bg-white text-slate-500 font-bold">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-slate-600">Masukkan nomor WhatsApp Anda untuk mengecek saldo poin belanja dan riwayat pesanan.</p>
+                <input type="tel" id="modal-customer-phone-input" placeholder="Contoh: 081234567890" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-orange-500">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeCustomerPhoneModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl">Batal</button>
+                    <button type="button" onclick="submitCustomerPhoneModal()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl">Simpan &amp; Cek Poin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL REQUEST PRODUK -->
     <div id="product-request-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden text-xs">
@@ -759,9 +777,9 @@
         const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
         // ================= STATE GLOBAL =================
-        const CATALOG_CACHE_KEY = 'am_catalog_cache_v2';
-        const CART_STORAGE_KEY = 'am_cart_state_v2';
-        const CUSTOMER_PHONE_KEY = 'am_customer_phone_v2';
+        const CATALOG_CACHE_KEY = 'am_catalog_cache_v3';
+        const CART_STORAGE_KEY = 'am_cart_state_v3';
+        const CUSTOMER_PHONE_KEY = 'am_customer_phone_v3';
 
         let products = [];
         let vouchers = [];
@@ -780,7 +798,7 @@
             bank_accounts: '',
             points_enabled: true,
             point_value_rupiah: 10,
-            delete_auth_code: '123456'
+            delete_auth_code: ''
         };
 
         let cart = [];
@@ -897,6 +915,7 @@
                     }
                 }
             }
+            syncTebusQuotaInCart(false);
             saveCartState();
         }
 
@@ -911,7 +930,8 @@
                 if (Array.isArray(cached.bundles)) bundles = cached.bundles;
                 if (Array.isArray(cached.tebusMurahList)) tebusMurahList = cached.tebusMurahList;
                 if (cached.storeSettings && typeof cached.storeSettings === 'object') {
-                    storeSettings = { ...storeSettings, ...cached.storeSettings };
+                    const { delete_auth_code, ...safeSettings } = cached.storeSettings;
+                    storeSettings = { ...storeSettings, ...safeSettings };
                 }
                 refreshCartItemsFromCatalog();
                 applyStoreSettingsToUI();
@@ -921,12 +941,14 @@
 
         function saveCatalogToCache() {
             try {
+                // Jangan pernah menyimpan delete_auth_code ke localStorage publik
+                const { delete_auth_code, ...publicSafeSettings } = storeSettings;
                 localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
                     products,
                     vouchers,
                     bundles,
                     tebusMurahList,
-                    storeSettings,
+                    storeSettings: publicSafeSettings,
                     savedAt: Date.now()
                 }));
             } catch (e) {}
@@ -995,7 +1017,9 @@
                 document.getElementById('set-store-address').value = storeSettings.store_address || '';
                 const isBase64Logo = String(storeSettings.logo_url || '').startsWith('data:image');
                 document.getElementById('set-store-logo-url').value = isBase64Logo ? '' : (storeSettings.logo_url || '');
-                document.getElementById('set-delete-auth-code').value = storeSettings.delete_auth_code || '123456';
+                if (isAdminLoggedIn) {
+                    document.getElementById('set-delete-auth-code').value = storeSettings.delete_auth_code || '123456';
+                }
                 document.getElementById('set-bank-accounts').value = storeSettings.bank_accounts || '';
                 const enabledEl = document.getElementById('set-points-enabled');
                 if (enabledEl) enabledEl.checked = pointsEnabled;
@@ -1007,12 +1031,13 @@
             if (!sbClient) return;
             try {
                 const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
+                const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
                 const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
                     sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
                     sbClient.from('vouchers').select('*').order('created_at', { ascending: false }),
                     sbClient.from('bundles').select('*').order('created_at', { ascending: false }),
                     sbClient.from('tebus_murah').select('*').order('created_at', { ascending: false }),
-                    sbClient.from('store_settings').select('*').limit(1)
+                    sbClient.from(settingsSource).select('*').limit(1)
                 ]);
 
                 if (!prodRes.error && Array.isArray(prodRes.data)) {
@@ -1083,16 +1108,27 @@
             const modalPts = document.getElementById('modal-cust-points');
             const modalVal = document.getElementById('modal-points-value');
             const myOrdersLabel = document.getElementById('my-orders-phone-label');
+            const usePtsCb = document.getElementById('use-points-checkbox');
 
             const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
-            const pointRupiah = Number(currentCustomerPoints || 0) * unitRp;
+            const ptsNum = Number(currentCustomerPoints || 0);
+            const pointRupiah = ptsNum * unitRp;
 
-            if (ptsEl) ptsEl.textContent = `${Number(currentCustomerPoints || 0).toLocaleString('id-ID')} Poin`;
+            if (ptsEl) ptsEl.textContent = `${ptsNum.toLocaleString('id-ID')} Poin`;
             if (ptsRpEl) ptsRpEl.textContent = `(= Rp ${pointRupiah.toLocaleString('id-ID')})`;
             if (phoneEl) phoneEl.textContent = verifiedCustomerPhone || 'Belum Terdaftar';
-            if (modalPts) modalPts.textContent = Number(currentCustomerPoints || 0).toLocaleString('id-ID');
+            if (modalPts) modalPts.textContent = ptsNum.toLocaleString('id-ID');
             if (modalVal) modalVal.textContent = `Rp ${pointRupiah.toLocaleString('id-ID')}`;
             if (myOrdersLabel) myOrdersLabel.textContent = verifiedCustomerPhone || '-';
+
+            if (usePtsCb) {
+                if (ptsNum <= 0) {
+                    usePtsCb.checked = false;
+                    usePtsCb.disabled = true;
+                } else {
+                    usePtsCb.disabled = false;
+                }
+            }
         }
 
         async function restoreCustomerSession() {
@@ -1109,6 +1145,7 @@
                 customerPrivateOrders = [];
             }
             updateCustomerPointsBadge();
+            updateCartUI();
         }
 
         async function loadCustomerPrivateData() {
@@ -1124,15 +1161,15 @@
                     sbClient.rpc('get_customer_orders_by_phone', { p_phone: verifiedCustomerPhone }),
                     sbClient.rpc('get_customer_info_by_phone', { p_phone: verifiedCustomerPhone })
                 ]);
-                if (!ordersRes.error && Array.isArray(ordersRes.data)) {
-                    customerPrivateOrders = ordersRes.data;
-                }
+                customerPrivateOrders = (!ordersRes.error && Array.isArray(ordersRes.data)) ? ordersRes.data : [];
                 if (!infoRes.error && infoRes.data) {
                     currentCustomerPoints = Number(infoRes.data.points || 0);
                     const nameInput = document.getElementById('order-name');
                     const addrInput = document.getElementById('order-address');
                     if (nameInput && !nameInput.value && infoRes.data.name) nameInput.value = infoRes.data.name;
                     if (addrInput && !addrInput.value && infoRes.data.address) addrInput.value = infoRes.data.address;
+                } else {
+                    currentCustomerPoints = 0;
                 }
                 updateCustomerPointsBadge();
                 renderCustomerMyOrders();
@@ -1148,36 +1185,69 @@
                 showToast('Masukkan nomor WhatsApp yang valid (min. 10 digit).', true);
                 return;
             }
+            const isDifferentPhone = verifiedCustomerPhone && verifiedCustomerPhone !== cleanPhone;
             verifiedCustomerPhone = cleanPhone;
             localStorage.setItem(CUSTOMER_PHONE_KEY, cleanPhone);
+            if (isDifferentPhone) {
+                const cb = document.getElementById('use-points-checkbox');
+                if (cb) cb.checked = false;
+            }
             await loadCustomerPrivateData();
             updateCartUI();
             const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
             showToast(`Saldo poin dimuat: ${currentCustomerPoints} Poin (= Rp ${(currentCustomerPoints * unitRp).toLocaleString('id-ID')})`);
         }
 
-        async function changeCustomerPhone() {
-            const input = prompt('Masukkan Nomor WhatsApp Anda (Contoh: 081234567890):', verifiedCustomerPhone || '');
-            if (input === null) return;
-            const clean = normalizeIdPhone(input);
+        function openCustomerPhoneModal() {
+            const modal = document.getElementById('customer-phone-modal');
+            const inp = document.getElementById('modal-customer-phone-input');
+            if (!modal || !inp) return;
+            inp.value = verifiedCustomerPhone || '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => inp.focus(), 50);
+        }
+
+        function closeCustomerPhoneModal() {
+            const modal = document.getElementById('customer-phone-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitCustomerPhoneModal() {
+            const raw = document.getElementById('modal-customer-phone-input')?.value || '';
+            const clean = normalizeIdPhone(raw);
             if (clean.length < 10) {
                 showToast('Nomor WhatsApp minimal 10 digit.', true);
                 return;
             }
+            const isDifferentPhone = verifiedCustomerPhone && verifiedCustomerPhone !== clean;
             verifiedCustomerPhone = clean;
             localStorage.setItem(CUSTOMER_PHONE_KEY, clean);
+
             const phoneInput = document.getElementById('order-phone');
             if (phoneInput) phoneInput.value = clean;
+            if (isDifferentPhone) {
+                const cb = document.getElementById('use-points-checkbox');
+                if (cb) cb.checked = false;
+                const nameInput = document.getElementById('order-name');
+                const addrInput = document.getElementById('order-address');
+                if (nameInput) nameInput.value = '';
+                if (addrInput) addrInput.value = '';
+            }
+
+            closeCustomerPhoneModal();
             await loadCustomerPrivateData();
             updateCartUI();
-            showToast('Nomor WhatsApp tersimpan! Saldo poin & rupiah ditampilkan.');
+            showToast('Nomor WhatsApp tersimpan! Saldo poin & rupiah diperbarui.');
         }
 
         function toggleMyOrdersPanel() {
             const panel = document.getElementById('customer-my-orders-panel');
             if (!panel) return;
             if (!verifiedCustomerPhone) {
-                changeCustomerPhone();
+                openCustomerPhoneModal();
                 return;
             }
             panel.classList.toggle('hidden');
@@ -1634,7 +1704,7 @@
             return matched ? matched.pr : basePrice;
         }
 
-        function syncTebusQuotaInCart() {
+        function syncTebusQuotaInCart(notifyUser = true) {
             const { qualifyingSubtotal } = getTebusEligibility();
             let adjusted = false;
             for (let i = cart.length - 1; i >= 0; i--) {
@@ -1658,7 +1728,7 @@
                     adjusted = true;
                 }
             }
-            if (adjusted) {
+            if (adjusted && notifyUser) {
                 showToast('Kuota item Tebus Murah disesuaikan otomatis mengikuti total belanja reguler.');
             }
         }
@@ -1833,7 +1903,7 @@
                 }
             }
 
-            syncTebusQuotaInCart();
+            syncTebusQuotaInCart(true);
             saveCartState();
             updateCartUI();
             renderCatalog();
@@ -1869,7 +1939,6 @@
 
             const grandTotal = Math.max(0, afterVoucher - pointsDiscount);
 
-            // Poin murni didapat dari produk yang memiliki poin (berlaku untuk reguler, bundling, dan tebus murah)
             const totalEarnedPoints = pointsEnabled
                 ? cart.reduce((s, c) => s + (Number(c.points || 0) * Number(c.qty || 1)), 0)
                 : 0;
@@ -2280,6 +2349,7 @@
         async function handleAdminLogout() {
             if (sbClient) await sbClient.auth.signOut();
             isAdminLoggedIn = false;
+            storeSettings.delete_auth_code = '';
             showToast('Anda telah keluar dari Panel Admin.');
             checkAdminAuthState();
         }
@@ -2461,13 +2531,20 @@
 
         async function updateAdminOrderStatus(orderId, newStatus) {
             const ord = orders.find(o => String(o.id) === String(orderId));
+            if (newStatus === 'Dibatalkan' && ord?.status !== 'Dibatalkan') {
+                const ok = confirm(`Batalkan pesanan #${ord?.order_code || orderId}? Stok produk, kuota voucher & poin pelanggan akan otomatis dikembalikan.`);
+                if (!ok) {
+                    renderAdminOrders();
+                    return;
+                }
+            }
             const { error } = await sbClient.from('orders').update({ status: newStatus }).eq('id', orderId);
             if (error) {
                 showToast('Gagal memperbarui status pesanan: ' + error.message, true);
                 return;
             }
             showToast(`Status pesanan #${ord?.order_code || orderId} diperbarui: ${newStatus}`);
-            await syncAdminPrivateTables();
+            await syncFromCloud(false);
         }
 
         async function deleteOrderWithAuth(orderId, orderCode) {
@@ -2636,7 +2713,8 @@
             const reader = new FileReader();
             reader.onload = async ev => {
                 try {
-                    const wb = XLSX.read(ev.target.result, { type: 'binary' });
+                    const data = new Uint8Array(ev.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
                     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
                     const formatted = rows.map(r => ({
                         name: String(r.Nama_Produk || r.name || '').trim(),
@@ -2656,12 +2734,13 @@
                     const { error } = await sbClient.from('products').insert(formatted);
                     if (error) throw error;
                     showToast(`${formatted.length} produk berhasil diimpor!`);
+                    e.target.value = '';
                     await syncFromCloud(false);
                 } catch (err) {
                     showToast('Gagal impor Excel: ' + (err.message || 'Format tidak sesuai'), true);
                 }
             };
-            reader.readAsBinaryString(file);
+            reader.readAsArrayBuffer(file);
         }
 
         // ================= KELOLA PROMO ADMIN (VOUCHER, BUNDLING, TEBUS MURAH) =================
