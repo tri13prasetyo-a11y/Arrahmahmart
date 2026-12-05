@@ -1,0 +1,20 @@
+:root {
+            --brand-orange: #ea580c;
+            --brand-orange-light: #f97316;
+            --admin-navy: #0f294a;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(180deg, #fffcf8 0%, #fff4e6 45%, #fffdf9 100%);
+            color: #334155;
+        }
+        .brand-topbar {
+            background: linear-gradient(90deg, #e0530c 0%, #f06d1a 55%, #f5883b 100%);
+        }
+        .admin-sidebar-bg {
+            background: linear-gradient(180deg, #102a4c 0%, #09192f 100%);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #fed7aa; border-radius: 999px; }
