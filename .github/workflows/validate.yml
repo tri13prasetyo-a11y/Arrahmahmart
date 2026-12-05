@@ -23,3 +23,5 @@ jobs:
         run: node scripts/validate-app.mjs
       - name: Check JavaScript syntax
         run: for file in assets/js/*.js; do node --check "$file"; done
+      - name: Test finance calculations
+        run: node scripts/test-finance.mjs
