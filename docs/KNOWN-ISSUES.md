@@ -4,8 +4,8 @@ This list is intentionally retained in the repository so future work continues f
 
 ## Confirmed issues still requiring database work
 
-- **RLS is too permissive:** several public tables have `FOR ALL USING (true)` policies, including customer and order data. Replace them with role- and operation-specific policies after checking every live application query. Supabase also reports `headlines` has RLS disabled; drafts 01 and 05 propose the read-public/write-admin policy model. Neither draft has been applied.
-- **RPC execute grants are broad:** public security-definer functions are executable by `anon` and/or `authenticated`. Revoke unused/unsafe functions, then grant only the exact roles required.
+- **RLS is too permissive in production:** several public tables still have broad policies, and Supabase reports headlines RLS is disabled. Drafts 01, 05 and 06 replace them with operation- and role-specific policies; none have been applied.
+- **RPC execute grants are broad in production:** public SECURITY DEFINER functions are executable by anon/authenticated. Drafts 04, 06 and 07 revoke legacy paths and retain only guarded checkout, staff and verified-customer RPCs.
 - **Order submission trusts browser totals:** `submit_order_safe` currently accepts client-supplied totals, item prices, points and voucher values. Recalculate from database rows and lock stock/voucher/customer rows inside one transaction.
 - **Idempotency is incomplete:** `orders.request_id` exists, but the current submission function does not persist/check it. Add a unique partial index and return the existing order for a repeated request.
 - **Cancellation restoration is incomplete in production:** the current live function returns used points but does not restore product stock or voucher quota. A replacement is drafted in 02-order-state-and-restoration.sql; it is not applied yet.
@@ -14,10 +14,12 @@ This list is intentionally retained in the repository so future work continues f
 - **Public catalogue views are incomplete in production:** `public_bundles` omits `items`/`bundle_price`/`is_active`, `public_tebus_murah` omits tebus limits, `public_vouchers` omits discount metadata, and `public_store_settings` omits point settings required by the storefront. Draft 01 adds safe projections.
 - **Public views bypass RLS in production:** all five `public_*` views are currently SECURITY DEFINER views. Draft 01 switches them to SECURITY INVOKER with column-level grants and strips bundle HPP from the public projection.
 - **Points may be granted twice in production:** the orders trigger grants points on transition to `Selesai`; the live admin status RPC also manually grants points. Draft 02 makes the trigger the sole idempotent grant path.
-- **Unsafe point-grant RPC:** `grant_order_points_safe` has no admin check and remains executable by public roles in production. Draft 04 revokes it.
-- **Customer history privacy:** customer information/history RPCs accept only a phone number. This is retained to honor the current UX request, but it does not verify ownership of that number.
+- **Unsafe point-grant RPC:** `grant_order_points_safe` remains executable by public roles in production. Draft 04 revokes it.
+- **Customer history privacy in production:** phone-number-only customer RPCs are still public. Migration 07 revokes them and replaces them with verified-phone-session RPCs. The OTP UI is implemented in the development branch, but WhatsApp Phone Auth provider setup and migration remain pending.
 - **Financial reports were not reliable:** the old dashboard recalculated HPP from today's product cost and clamped negative profit to zero. The new report uses paid/non-cancelled orders, versioned HPP snapshots, and preserves losses. Existing historical paid orders without trusted snapshots are explicitly marked incomplete.
 - **Live finance baseline:** at the latest audit there are 8 orders: 7 cancelled and 1 unpaid, with no paid non-cancelled orders. Recognized omzet and profit are therefore Rp 0; the unpaid order is shown separately as potential value.
+- **Staff access was all-or-nothing:** production admin membership had no role column. Draft 06 introduces owner/manager/staff, per-operation RLS, MFA gates and an audit trail. Draft 08 hides HPP and finance snapshots from operational staff.
+- **Shared delete PIN was weak:** development now removes the shared PIN prompt and requires owner plus MFA for transaction deletion. Production function remains unchanged until migration 06 is applied.
 - **Legacy schema naming:** store settings UI and DB use different names; customers use phone as primary key; orders use text IDs. Keep the adapters in code and do not assume conventional `id`/UUID fields.
 - **Production preview boundary:** preview deployments remain read-only. A separate `#admin-preview` route displays synthetic sample data only; real admin login, private customer data and writes remain blocked in Preview.
 
