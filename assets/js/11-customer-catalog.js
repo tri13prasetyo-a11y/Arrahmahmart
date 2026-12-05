@@ -337,6 +337,8 @@
             }
             const activeTebus = tebusMurahList.filter(tm => {
                 if (tm.is_active === false || !isOfferWithinDateRange(tm)) return false;
+                const linkedProduct = products.find(p => String(p.id) === String(tm.product_id));
+                if (!linkedProduct || Number(linkedProduct.stock || 0) <= 0) return false;
                 if (!searchVal) return true;
                 return (tm.product_name || '').toLowerCase().includes(searchVal);
             });
