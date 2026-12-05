@@ -9,20 +9,22 @@ const expectedScripts = [
   'assets/js/12-customer-cart.js',
   'assets/js/13-customer-requests.js',
   'assets/js/20-admin-core.js',
+  'assets/js/90-bootstrap.js',
+];
+const actualScripts = [...html.matchAll(/<script defer src="\/(assets\/js\/[^"]+)"><\/script>/g)].map((m) => m[1]);
+const lazyAdminModules = [
   'assets/js/21-admin-dashboard-orders.js',
   'assets/js/22-admin-products.js',
   'assets/js/23-admin-promotions.js',
   'assets/js/24-admin-customers-reports-settings.js',
-  'assets/js/90-bootstrap.js',
 ];
-const actualScripts = [...html.matchAll(/<script defer src="\/(assets\/js\/[^"]+)"><\/script>/g)].map((m) => m[1]);
 
 assert.deepEqual(actualScripts, expectedScripts, 'Application scripts must be included in documented dependency order.');
 assert.ok(html.includes('<link rel="stylesheet" href="/assets/css/app.css">'), 'Shared stylesheet must be linked.');
 assert.equal([...html.matchAll(/<script>/g)].length, 0, 'Large inline application script must not return.');
 assert.ok(!html.includes('YOUR_PROJECT_ID') && !html.includes('YOUR_SUPABASE_ANON_KEY'), 'Supabase placeholders must not be shipped.');
 
-for (const file of [...expectedScripts, 'assets/css/app.css']) {
+for (const file of [...expectedScripts, ...lazyAdminModules, 'assets/css/app.css']) {
   assert.ok(fs.existsSync(file), `Missing required application file: ${file}`);
   assert.ok(fs.statSync(file).size > 0, `Application file is empty: ${file}`);
 }
@@ -38,6 +40,11 @@ assert.ok(core.includes('previewReadOnlyFetch'), 'Preview must block non-read HT
 assert.ok(core.includes('SUPABASE_PUBLISHABLE_KEY'), 'The browser app must use a publishable key.');
 assert.ok(core.includes('buildPublicCatalogCache'), 'Catalogue cache must use the public-safe allow-list.');
 assert.ok(core.includes('cloudSyncPromise'), 'Cloud refreshes must be coalesced.');
+const adminCore = fs.readFileSync('assets/js/20-admin-core.js', 'utf8');
+assert.ok(adminCore.includes('ensureAdminModules'), 'Admin modules must be lazy-loaded on the admin route.');
+for (const modulePath of lazyAdminModules) {
+  assert.ok(adminCore.includes(modulePath), `Admin lazy loader is missing ${modulePath}.`);
+}
 assert.ok(!allClientJs.toLowerCase().includes('service_role'), 'A service-role key must never appear in browser code.');
 assert.ok(!html.includes('xlsx.full.min.js') && !html.includes('chart.umd.min.js'), 'Admin-only libraries must not load on every customer visit.');
 assert.ok(html.includes('oninput="debouncedRenderCatalog()"'), 'Customer search must use the debounced renderer.');
@@ -46,4 +53,4 @@ assert.ok(catalog.includes('PRODUCTS_PER_PAGE = 24'), 'Customer catalogue pagina
 assert.ok(cart.includes('am_pending_order_request_v1'), 'Checkout retries must retain an idempotency request ID.');
 assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
 
-console.log(`ArrahmahMart structure validated: ${actualScripts.length} ordered JS modules, shared CSS and preview/performance safeguards.`);
+console.log(`ArrahmahMart structure validated: ${actualScripts.length} eager JS modules, ${lazyAdminModules.length} lazy admin modules, shared CSS and preview/performance safeguards.`);
