@@ -143,6 +143,14 @@ BEGIN
     );
   END IF;
 
+  -- Existing completed orders have no reliable grant ledger yet. Do not guess
+  -- whether historical points were granted; require a manual audit first.
+  IF v_order.status = 'Selesai'
+     AND COALESCE(v_order.points_earned, 0) > 0
+     AND NOT COALESCE(v_order.points_granted, false) THEN
+    RAISE EXCEPTION 'Pesanan selesai ini berasal dari versi lama. Audit riwayat poin sebelum membatalkan.';
+  END IF;
+
   v_items := CASE
     WHEN jsonb_typeof(v_order.items_json) = 'array'
          AND jsonb_array_length(v_order.items_json) > 0
@@ -255,6 +263,9 @@ BEGIN
          SET points = GREATEST(0, COALESCE(points, 0) + v_points_delta)
        WHERE phone = v_customer_key;
     ELSE
+      IF v_points_delta < 0 THEN
+        RAISE EXCEPTION 'Saldo pelanggan untuk pembalikan poin tidak ditemukan. Audit manual diperlukan.';
+      END IF;
       INSERT INTO public.customers (name, phone, address, points)
       VALUES (
         COALESCE(NULLIF(v_order.customer_name, ''), 'Pelanggan'),
