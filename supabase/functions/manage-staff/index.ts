@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
       if (!['staff', 'manager'].includes(role)) return jsonResponse({ error: 'Only staff or manager invitations are allowed' }, 400, headers)
 
       const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: `${APP_BASE_URL.replace(/\/$/, '')}/#admin`,
+        redirectTo: `${APP_BASE_URL.replace(/\/$/, '')}/?invite=1`,
         data: { display_name: displayName },
       })
       if (inviteError || !invitation.user) {
