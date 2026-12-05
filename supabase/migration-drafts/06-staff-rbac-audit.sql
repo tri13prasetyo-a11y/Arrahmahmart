@@ -450,7 +450,6 @@ TO anon, authenticated;
 -- No direct writes to orders/customers/admin_users/audit logs from browser roles.
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.admin_users FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.admin_audit_logs FROM anon, authenticated;
 REVOKE INSERT, DELETE ON TABLE public.customers FROM anon, authenticated;
 
 -- ---------------------------------------------------------------------------
