@@ -71,6 +71,10 @@ const rbacMigration = fs.readFileSync('supabase/migration-drafts/06-staff-rbac-a
 const customerSecurityMigration = fs.readFileSync('supabase/migration-drafts/07-verified-customer-access.sql', 'utf8');
 const staffEdgeFunction = fs.readFileSync('supabase/functions/manage-staff/index.ts', 'utf8');
 assert.ok(customerSession.includes("signInWithOtp") && customerSession.includes("verifyOtp"), 'Customer private data must require a real phone OTP session.');
+assert.ok(core.includes("storageKey: 'am_customer_auth_v1'"), 'Customer phone auth must use a separate storage key from admin sessions.');
+assert.ok(customerSession.includes('customerAuthClient.auth.getUser()') && !/sbClient\\.auth\\.getUser/.test(customerSession), 'Customer identity checks must not use the admin Auth session.');
+assert.ok(cart.includes('Verifikasi WhatsApp dengan OTP') && cart.includes('customerAuthClient'), 'Points redemption must require the verified customer Auth session.');
+assert.ok(!cart.includes('localStorage.setItem(CUSTOMER_PHONE_KEY'), 'Guest checkout must not persist or mark a phone number as verified.');
 assert.ok(customerSession.includes("get_my_customer_orders") && customerSession.includes("get_my_customer_info"), 'Customer history must use verified-session RPCs, never phone parameters.');
 assert.ok(!customerSession.includes("localStorage.setItem(CUSTOMER_PHONE_KEY"), 'A phone number in localStorage must never be treated as identity proof.');
 assert.ok(securityModule.includes("mfa.enroll") && securityModule.includes("mfa.verify"), 'Admin TOTP MFA enrollment and verification must be present.');
