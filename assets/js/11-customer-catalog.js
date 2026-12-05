@@ -3,6 +3,22 @@
  * Keep this as a classic script until the gradual ES-module migration.
  */
 // ================= KATALOG & PROMO CUSTOMER =================
+        let catalogSearchTimer = null;
+        let productGridPage = 1;
+        let productGridLastSearch = null;
+        let productGridLastCategory = null;
+        const PRODUCTS_PER_PAGE = 24;
+
+        function debouncedRenderCatalog() {
+            clearTimeout(catalogSearchTimer);
+            catalogSearchTimer = setTimeout(() => renderCatalog(), 140);
+        }
+
+        function loadMoreProducts() {
+            productGridPage += 1;
+            const searchVal = (document.getElementById('customer-search-input')?.value || '').trim().toLowerCase();
+            renderProductGrid(searchVal);
+        }
         function getReservedStockInCart(productId) {
             let total = 0;
             for (const c of cart) {
@@ -67,6 +83,13 @@
             const grid = document.getElementById('product-grid');
             if (!grid) return;
 
+            const normalizedSearch = String(searchVal || '').trim().toLowerCase();
+            if (normalizedSearch !== productGridLastSearch || customerCategoryFilter !== productGridLastCategory) {
+                productGridPage = 1;
+                productGridLastSearch = normalizedSearch;
+                productGridLastCategory = customerCategoryFilter;
+            }
+
             if (customerCategoryFilter === 'voucher' || customerCategoryFilter === 'bundle' || customerCategoryFilter === 'tebus') {
                 grid.innerHTML = '';
                 return;
@@ -76,8 +99,9 @@
             const filtered = products.filter(p => {
                 const hasPromo = Number(p.promo_price || 0) > 0 && Number(p.promo_price) < Number(p.price);
                 if (customerCategoryFilter === 'diskon' && !hasPromo) return false;
-                if (!searchVal) return true;
-                return (p.name || '').toLowerCase().includes(searchVal) || (p.variants || '').toLowerCase().includes(searchVal);
+                if (!normalizedSearch) return true;
+                return (p.name || '').toLowerCase().includes(normalizedSearch)
+                    || (Array.isArray(p.variants) ? p.variants.join(' ') : String(p.variants || '')).toLowerCase().includes(normalizedSearch);
             });
 
             if (filtered.length === 0) {
@@ -85,7 +109,9 @@
                 return;
             }
 
-            grid.innerHTML = filtered.map(p => {
+            const visibleCount = Math.min(filtered.length, productGridPage * PRODUCTS_PER_PAGE);
+            const visibleProducts = filtered.slice(0, visibleCount);
+            const productCards = visibleProducts.map((p, index) => {
                 const normalPrice = Number(p.price || 0);
                 const promoPrice = Number(p.promo_price || 0);
                 const hasPromo = promoPrice > 0 && promoPrice < normalPrice;
@@ -93,43 +119,58 @@
                 const stock = Number(p.stock || 0);
                 const reservedQty = getReservedStockInCart(p.id);
                 const stockMaxed = stock > 0 && reservedQty >= stock;
-                const variants = String(p.variants || '').split(',').map(v => v.trim()).filter(Boolean);
+                const variants = Array.isArray(p.variants)
+                    ? p.variants.map(v => String(v).trim()).filter(Boolean)
+                    : String(p.variants || '').split(',').map(v => v.trim()).filter(Boolean);
                 const imgFit = p.img_fit === 'cover' ? 'object-cover' : 'object-contain';
                 const prodPts = Number(p.points || 0);
+                const eagerImage = index < 4;
 
                 return `
-                    <div class="bg-white rounded-2xl border border-orange-100/90 shadow-2xs overflow-hidden flex flex-col justify-between">
-                        <div>
-                            <div class="relative h-36 sm:h-40 bg-orange-50/40 flex items-center justify-center overflow-hidden p-2">
-                                ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full ${imgFit}">` : `<span class="text-3xl">🛍️</span>`}
+                    <article class="customer-product-card bg-white rounded-2xl border border-orange-100/90 shadow-2xs overflow-hidden flex flex-col justify-between">
+                        <div class="customer-product-card-main">
+                            <div class="customer-product-media relative h-36 sm:h-40 bg-orange-50/40 flex items-center justify-center overflow-hidden p-2">
+                                ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="${eagerImage ? 'eager' : 'lazy'}" decoding="async" fetchpriority="${eagerImage ? 'high' : 'low'}" class="w-full h-full ${imgFit}">` : `<span class="text-3xl">🛍️</span>`}
                                 ${hasPromo ? `<span class="absolute top-2 left-2 bg-rose-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">PROMO</span>` : ''}
                                 ${pointsEnabled && prodPts > 0 ? `<span class="absolute top-2 right-2 bg-amber-100 text-amber-900 border border-amber-200 text-[9px] font-bold px-2 py-0.5 rounded-full">+${prodPts} Poin</span>` : ''}
                             </div>
-                            <div class="p-3 space-y-1.5">
-                                <h4 class="font-bold text-xs text-slate-800 line-clamp-2 leading-snug">${escapeHtml(p.name)}</h4>
-                                <div class="flex items-baseline gap-1.5 flex-wrap">
+                            <div class="customer-product-content p-3 space-y-1.5">
+                                <h4 class="customer-product-name font-bold text-xs text-slate-800 line-clamp-2 leading-snug">${escapeHtml(p.name)}</h4>
+                                <div class="customer-product-price flex items-baseline gap-1.5 flex-wrap">
                                     <span class="font-extrabold text-sm text-orange-600">Rp ${finalPrice.toLocaleString('id-ID')}</span>
                                     ${hasPromo ? `<span class="text-[10px] text-slate-400 line-through">Rp ${normalPrice.toLocaleString('id-ID')}</span>` : ''}
                                 </div>
-                                <p class="text-[10px] ${stock <= 5 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stok: ${stock} pcs ${reservedQty > 0 ? `• Di keranjang: ${reservedQty}` : ''}</p>
+                                <p class="customer-product-stock text-[10px] ${stock <= 5 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stok: ${stock} pcs ${reservedQty > 0 ? `• Di keranjang: ${reservedQty}` : ''}</p>
                                 ${variants.length > 0 ? `
-                                    <select id="var-select-${escapeHtml(String(p.id))}" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-slate-50">
+                                    <select id="var-select-${escapeHtml(String(p.id))}" aria-label="Pilih varian ${escapeHtml(p.name)}" class="customer-product-variant w-full border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-slate-50">
                                         ${variants.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}
                                     </select>
                                 ` : ''}
                             </div>
                         </div>
-                        <div class="px-3 pb-3">
-                            <button type="button" onclick="addProductToCart('${escapeHtml(String(p.id))}')" ${stock <= 0 || stockMaxed ? 'disabled' : ''} class="w-full ${stock <= 0 || stockMaxed ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600 text-white'} text-xs font-bold py-2 rounded-xl transition">
+                        <div class="customer-product-actions px-3 pb-3">
+                            <button type="button" onclick="addProductToCart('${escapeHtml(String(p.id))}')" ${stock <= 0 || stockMaxed ? 'disabled' : ''} class="customer-add-button w-full ${stock <= 0 || stockMaxed ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600 text-white'} text-xs font-bold py-2 rounded-xl transition">
                                 ${stock <= 0 ? 'Stok Habis' : stockMaxed ? 'Maks. Stok di Keranjang' : '+ Keranjang'}
                             </button>
                         </div>
-                    </div>
+                    </article>
                 `;
             }).join('');
+
+            const remaining = filtered.length - visibleCount;
+            const loadMore = remaining > 0 ? `
+                <div class="customer-load-more col-span-full flex justify-center pt-2">
+                    <button type="button" onclick="loadMoreProducts()" class="rounded-full border border-orange-200 bg-white px-5 py-2.5 text-xs font-bold text-orange-700 shadow-sm hover:bg-orange-50 transition">
+                        Muat ${Math.min(remaining, PRODUCTS_PER_PAGE)} produk berikutnya
+                        <span class="ml-1 text-orange-400">(${remaining} tersisa)</span>
+                    </button>
+                </div>
+            ` : '';
+
+            grid.innerHTML = productCards + loadMore;
         }
 
-        function renderCustomerVouchers() {
+                function renderCustomerVouchers() {
             const container = document.getElementById('customer-vouchers');
             const stripVal = document.getElementById('strip-voucher-value');
             const stripSub = document.getElementById('strip-voucher-sub');
