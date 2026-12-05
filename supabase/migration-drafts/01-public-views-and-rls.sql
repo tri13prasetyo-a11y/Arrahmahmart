@@ -185,49 +185,49 @@ DROP POLICY IF EXISTS "public_all_vouchers" ON public.vouchers;
 
 -- Public catalogue reads.
 CREATE POLICY products_public_read ON public.products
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY products_admin_all ON public.products
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY bundles_public_read ON public.bundles
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY bundles_admin_all ON public.bundles
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY tebus_murah_public_read ON public.tebus_murah
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY tebus_murah_admin_all ON public.tebus_murah
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY vouchers_public_read ON public.vouchers
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY vouchers_admin_all ON public.vouchers
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY store_settings_public_read ON public.store_settings
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY store_settings_admin_all ON public.store_settings
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY headlines_public_read ON public.headlines
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY headlines_admin_all ON public.headlines
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY period_discounts_public_read ON public.period_discounts
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY period_discounts_admin_all ON public.period_discounts
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 CREATE POLICY store_headlines_public_read ON public.store_headlines
-  FOR SELECT TO anon, authenticated USING (true);
+  FOR SELECT TO anon USING (true);
 CREATE POLICY store_headlines_admin_all ON public.store_headlines
   FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
