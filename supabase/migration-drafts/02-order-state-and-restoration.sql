@@ -32,6 +32,8 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_clean text;
+  v_alt text;
+  v_customer_key text;
   v_points integer;
   v_enabled boolean;
 BEGIN
@@ -55,18 +57,38 @@ BEGIN
         v_clean := '62' || v_clean;
       END IF;
 
+      v_alt := CASE
+        WHEN v_clean LIKE '62%' THEN '0' || SUBSTRING(v_clean FROM 3)
+        ELSE v_clean
+      END;
+
       IF v_points > 0 AND v_clean <> '' THEN
-        INSERT INTO public.customers (name, phone, address, points)
-        VALUES (
-          COALESCE(NULLIF(NEW.customer_name, ''), 'Pelanggan'),
-          v_clean,
-          COALESCE(NEW.customer_address, ''),
-          v_points
-        )
-        ON CONFLICT (phone) DO UPDATE
-          SET points = COALESCE(public.customers.points, 0) + EXCLUDED.points,
-              name = COALESCE(NULLIF(EXCLUDED.name, ''), public.customers.name),
-              address = COALESCE(NULLIF(EXCLUDED.address, ''), public.customers.address);
+        SELECT phone
+          INTO v_customer_key
+          FROM public.customers
+         WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') IN (v_clean, v_alt)
+         ORDER BY CASE
+           WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') = v_clean THEN 0
+           ELSE 1
+         END
+         LIMIT 1
+         FOR UPDATE;
+
+        IF FOUND THEN
+          UPDATE public.customers
+             SET points = COALESCE(points, 0) + v_points,
+                 name = COALESCE(NULLIF(NEW.customer_name, ''), name),
+                 address = COALESCE(NULLIF(NEW.customer_address, ''), address)
+           WHERE phone = v_customer_key;
+        ELSE
+          INSERT INTO public.customers (name, phone, address, points)
+          VALUES (
+            COALESCE(NULLIF(NEW.customer_name, ''), 'Pelanggan'),
+            v_clean,
+            COALESCE(NEW.customer_address, ''),
+            v_points
+          );
+        END IF;
 
         -- The trigger is AFTER UPDATE OF status. Updating only points_granted
         -- does not invoke it recursively.
@@ -95,6 +117,9 @@ DECLARE
   v_qty integer;
   v_sub_qty integer;
   v_product_id text;
+  v_items jsonb;
+  v_customer_key text;
+  v_alt text;
   v_points_delta integer;
 BEGIN
   IF NOT public.is_admin() THEN
@@ -118,9 +143,22 @@ BEGIN
     );
   END IF;
 
+  v_items := CASE
+    WHEN jsonb_typeof(v_order.items_json) = 'array'
+         AND jsonb_array_length(v_order.items_json) > 0
+      THEN v_order.items_json
+    WHEN jsonb_typeof(v_order.items) = 'array'
+      THEN v_order.items
+    ELSE '[]'::jsonb
+  END;
+
+  IF jsonb_array_length(v_items) = 0 THEN
+    RAISE EXCEPTION 'Detail item pesanan tidak tersedia; pemulihan stok dihentikan';
+  END IF;
+
   FOR v_item IN
     SELECT value
-      FROM jsonb_array_elements(COALESCE(v_order.items_json, '[]'::jsonb))
+      FROM jsonb_array_elements(v_items)
   LOOP
     IF jsonb_typeof(v_item) <> 'object' THEN
       RAISE EXCEPTION 'Format item pesanan tidak valid; pemulihan stok dihentikan';
@@ -132,7 +170,7 @@ BEGIN
       ELSE 1
     END;
 
-    IF v_item->>'type' IN ('product', 'tebus') THEN
+    IF COALESCE(v_item->>'type', CASE WHEN v_item ? 'productId' OR v_item ? 'product_id' THEN 'product' ELSE '' END) IN ('product', 'tebus') THEN
       v_product_id := COALESCE(v_item->>'productId', v_item->>'product_id');
       IF COALESCE(v_product_id, '') = '' THEN
         RAISE EXCEPTION 'ID produk pada pesanan tidak ditemukan';
@@ -195,15 +233,36 @@ BEGIN
       END;
 
   IF v_points_delta <> 0 AND NULLIF(v_order.customer_phone, '') IS NOT NULL THEN
-    INSERT INTO public.customers (name, phone, address, points)
-    VALUES (
-      COALESCE(NULLIF(v_order.customer_name, ''), 'Pelanggan'),
-      v_order.customer_phone,
-      COALESCE(v_order.customer_address, ''),
-      GREATEST(0, v_points_delta)
-    )
-    ON CONFLICT (phone) DO UPDATE
-      SET points = GREATEST(0, COALESCE(public.customers.points, 0) + v_points_delta);
+    v_alt := CASE
+      WHEN v_order.customer_phone LIKE '62%' THEN '0' || SUBSTRING(v_order.customer_phone FROM 3)
+      ELSE v_order.customer_phone
+    END;
+
+    SELECT phone
+      INTO v_customer_key
+      FROM public.customers
+     WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g')
+           IN (v_order.customer_phone, v_alt)
+     ORDER BY CASE
+       WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') = v_order.customer_phone THEN 0
+       ELSE 1
+     END
+     LIMIT 1
+     FOR UPDATE;
+
+    IF FOUND THEN
+      UPDATE public.customers
+         SET points = GREATEST(0, COALESCE(points, 0) + v_points_delta)
+       WHERE phone = v_customer_key;
+    ELSE
+      INSERT INTO public.customers (name, phone, address, points)
+      VALUES (
+        COALESCE(NULLIF(v_order.customer_name, ''), 'Pelanggan'),
+        v_order.customer_phone,
+        COALESCE(v_order.customer_address, ''),
+        GREATEST(0, v_points_delta)
+      );
+    END IF;
   END IF;
 
   UPDATE public.orders
