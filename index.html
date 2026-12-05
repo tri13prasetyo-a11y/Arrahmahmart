@@ -765,6 +765,7 @@
                     <div class="flex gap-1.5">
                         <input type="tel" id="order-phone" placeholder="No. WhatsApp (0812...)" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                         <button type="button" onclick="sendCustomerOtp()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2 rounded-xl shrink-0">Verifikasi WA</button>
+                            <button type="button" id="customer-account-logout" onclick="logoutCustomerSession()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl shrink-0">Keluar akun</button>
                     </div>
                     <input type="text" id="order-name" placeholder="Nama Lengkap Pemesan *" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                     <textarea id="order-address" rows="2" placeholder="Alamat Lengkap Pengiriman / Patokan Rumah *" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500"></textarea>
