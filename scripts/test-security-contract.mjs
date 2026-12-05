@@ -47,6 +47,9 @@ assert.ok(securityUi.includes('mfa.enroll') && securityUi.includes('mfa.verify')
 assert.ok(customerUi.includes('signInWithOtp') && customerUi.includes('verifyOtp'), 'Customer OTP flow must be real, not localStorage-only.');
 assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.products FROM authenticated'), 'Operational roles must not directly read product HPP.');
 assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.orders FROM authenticated'), 'Operational roles must not directly read finance snapshot columns.');
+assert.ok(financeColumns.includes('REVOKE SELECT (id,name,hpp,price'), 'Legacy column-level product grants must be revoked before restoring the safe allow-list.');
+assert.ok(financeColumns.includes('REVOKE SELECT (id,iso_date,display_date'), 'Legacy column-level order grants must be revoked before restoring the safe allow-list.');
+assert.ok(financeColumns.includes('GRANT SELECT (id,name,price,promo_price,stock,points,tier_prices,variants,image_url,img_fit,img_height,created_at) ON public.products TO anon;'), 'Anonymous catalogue reads must be limited to the public product projection.');
 assert.ok(financeColumns.includes('private.get_owner_finance_orders_impl') && financeColumns.includes('SECURITY INVOKER'), 'Owner finance data must be returned through private MFA-gated implementation wrappers.');
 assert.ok(financeColumns.includes('items_public'), 'Bundle reads must use the HPP-free public item projection.');
 assert.ok(finalPolicies.includes('DROP POLICY') && finalPolicies.includes('pg_policy'), 'Final migration must remove all legacy permissive policy overlaps before creating its allow-list.');
