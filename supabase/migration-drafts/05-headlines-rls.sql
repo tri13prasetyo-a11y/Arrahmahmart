@@ -17,6 +17,7 @@ ALTER TABLE public.headlines ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public Access Headlines" ON public.headlines;
 DROP POLICY IF EXISTS "Public all headlines" ON public.headlines;
 DROP POLICY IF EXISTS headlines_public_read ON public.headlines;
+DROP POLICY IF EXISTS headlines_admin_all ON public.headlines;
 DROP POLICY IF EXISTS headlines_admin_insert ON public.headlines;
 DROP POLICY IF EXISTS headlines_admin_update ON public.headlines;
 DROP POLICY IF EXISTS headlines_admin_delete ON public.headlines;
