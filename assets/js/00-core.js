@@ -92,7 +92,7 @@
             const parseBoundary = (value, isEnd) => {
                 const raw = String(value || '').trim();
                 if (!raw) return null;
-                const dateOnly = /^\\d{4}-\\d{2}-\\d{2}$/.test(raw);
+                const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
                 const parsed = new Date(dateOnly ? `${raw}T${isEnd ? '23:59:59.999' : '00:00:00'}` : raw);
                 return Number.isNaN(parsed.getTime()) ? null : parsed;
             };
