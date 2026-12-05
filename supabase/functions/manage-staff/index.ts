@@ -204,8 +204,10 @@ Deno.serve(async (req: Request) => {
         update.is_active = false
       } else {
         const role = String(body?.role ?? '') as StaffRole
-        if (!['owner', 'manager', 'staff'].includes(role)) {
-          return jsonResponse({ error: 'Invalid staff role' }, 400, headers)
+        // The routine staff UI may assign only staff/manager. Owner promotion
+        // is a separate recovery/governance operation, never a normal edit.
+        if (!['manager', 'staff'].includes(role)) {
+          return jsonResponse({ error: 'Only staff or manager roles can be assigned here' }, 400, headers)
         }
         update.role = role
       }
