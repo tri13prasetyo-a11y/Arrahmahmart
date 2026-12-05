@@ -156,14 +156,19 @@ BEGIN
     RAISE EXCEPTION 'Pesanan selesai ini berasal dari versi lama. Audit riwayat poin sebelum membatalkan.';
   END IF;
 
-  v_items := CASE
-    WHEN jsonb_typeof(v_order.items_json) = 'array'
-         AND jsonb_array_length(v_order.items_json) > 0
-      THEN v_order.items_json
-    WHEN jsonb_typeof(v_order.items) = 'array'
-      THEN v_order.items
-    ELSE '[]'::jsonb
-  END;
+  IF jsonb_typeof(v_order.items_json) = 'array' THEN
+    IF jsonb_array_length(v_order.items_json) > 0 THEN
+      v_items := v_order.items_json;
+    ELSIF jsonb_typeof(v_order.items) = 'array' THEN
+      v_items := v_order.items;
+    ELSE
+      v_items := '[]'::jsonb;
+    END IF;
+  ELSIF jsonb_typeof(v_order.items) = 'array' THEN
+    v_items := v_order.items;
+  ELSE
+    v_items := '[]'::jsonb;
+  END IF;
 
   IF jsonb_array_length(v_items) = 0 THEN
     RAISE EXCEPTION 'Detail item pesanan tidak tersedia; pemulihan stok dihentikan';
