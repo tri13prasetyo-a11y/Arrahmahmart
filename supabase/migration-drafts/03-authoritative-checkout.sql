@@ -13,6 +13,11 @@
 
 BEGIN;
 
+-- Mark new orders with a trusted HPP snapshot. Existing orders remain version 0
+-- and are intentionally not assigned a fabricated historical cost.
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS finance_snapshot_version smallint NOT NULL DEFAULT 0;
+
 -- The audit found no duplicate non-null request_id values.
 CREATE UNIQUE INDEX IF NOT EXISTS orders_request_id_unique
   ON public.orders (request_id)
@@ -672,6 +677,7 @@ BEGIN
     shipping, payment, shipping_method, payment_method,
     items_summary, items_json,
     subtotal, total_hpp, total_discount, final_total, net_profit,
+    finance_snapshot_version,
     checkout_discount, discount_amount, voucher_discount, points_discount,
     voucher_code, points_used, points_earned, total_amount,
     payment_status, status, note
@@ -684,7 +690,7 @@ BEGIN
     v_shipping_method, v_payment_method, v_shipping_method, v_payment_method,
     v_items_summary, v_items_snapshot,
     ROUND(v_subtotal), ROUND(v_total_hpp), ROUND(v_total_discount),
-    ROUND(v_total_amount), ROUND(v_net_profit),
+    ROUND(v_total_amount), ROUND(v_net_profit), 1,
     ROUND(v_total_discount), v_total_discount, ROUND(v_voucher_discount),
     ROUND(v_points_discount), v_voucher_code, v_points_used,
     v_points_earned, ROUND(v_total_amount),
