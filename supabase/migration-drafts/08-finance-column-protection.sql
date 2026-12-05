@@ -12,7 +12,7 @@ BEGIN;
 REVOKE SELECT ON TABLE public.products FROM authenticated;
 GRANT SELECT (
   id, name, price, promo_price, stock, points, variants, tier_prices,
-  img_fit, image_url, created_at
+  img_fit, img_height, image_url, created_at
 ) ON public.products TO authenticated;
 
 REVOKE INSERT, UPDATE ON TABLE public.products FROM authenticated;
