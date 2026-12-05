@@ -21,12 +21,12 @@
                         <div class="min-w-0">
                             <p class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
                             <p class="text-orange-600 font-extrabold">Rp ${Number(p.price || 0).toLocaleString('id-ID')} ${Number(p.promo_price) > 0 ? `<span class="text-emerald-600">(Promo: Rp ${Number(p.promo_price).toLocaleString('id-ID')})</span>` : ''}</p>
-                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock}</strong> • HPP: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')} • Poin: <strong>${Number(p.points || 0)}</strong></p>
+                            <p class="text-[10px] text-slate-500">Stok: <strong>${p.stock}</strong>${hasStaffPermission('finance.read') ? ` • HPP: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')}` : ''} • Poin: <strong>${Number(p.points || 0)}</strong></p>
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
                         <button type="button" onclick="startEditProduct('${escapeHtml(String(p.id))}')" class="bg-sky-50 text-sky-700 font-bold px-2.5 py-1 rounded-lg">Edit</button>
-                        <button type="button" onclick="deleteProductSupabase('${escapeHtml(String(p.id))}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">Hapus</button>
+                        ${hasStaffPermission('products.delete') ? `<button type="button" onclick="deleteProductSupabase('${escapeHtml(String(p.id))}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">Hapus</button>` : ''}
                     </div>
                 </div>
             `).join('');
@@ -96,16 +96,27 @@
                 image_url = urlInput;
             }
 
-            const payload = { name, hpp, price, promo_price, stock, points, variants, tier_prices, img_fit, image_url };
+            const payload = { name, price, promo_price, stock, points, variants, tier_prices, img_fit, image_url };
+            const canManageCost = hasStaffPermission('finance.read');
             try {
+                let savedProductId = editId;
                 if (editId) {
                     const { error } = await sbClient.from('products').update(payload).eq('id', editId);
                     if (error) throw error;
                     showToast('Produk berhasil diperbarui!');
                 } else {
-                    const { error } = await sbClient.from('products').insert([payload]);
+                    const { data, error } = await sbClient.from('products').insert([payload]).select('id').single();
                     if (error) throw error;
+                    savedProductId = data.id;
                     showToast('Produk baru berhasil ditambahkan!');
+                }
+
+                if (canManageCost && savedProductId) {
+                    const { error: costError } = await sbClient.rpc('set_product_hpp', {
+                        p_product_id: Number(savedProductId),
+                        p_hpp: hpp
+                    });
+                    if (costError) throw costError;
                 }
                 resetProductForm();
                 await syncFromCloud(false);
@@ -130,16 +141,19 @@
             try {
                 await ensureXlsxLibrary();
                 const XLSX = window.XLSX;
-                const rows = products.map(p => ({
-                    Nama_Produk: p.name,
-                    HPP: Number(p.hpp || 0),
-                    Harga_Jual: Number(p.price || 0),
-                    Harga_Promo: Number(p.promo_price || 0),
-                    Stok: Number(p.stock || 0),
-                    Poin: Number(p.points || 0),
-                    Varian: p.variants || '',
-                    Harga_Grosir: p.tier_prices || ''
-                }));
+                const rows = products.map(p => {
+                    const row = {
+                        Nama_Produk: p.name,
+                        Harga_Jual: Number(p.price || 0),
+                        Harga_Promo: Number(p.promo_price || 0),
+                        Stok: Number(p.stock || 0),
+                        Poin: Number(p.points || 0),
+                        Varian: p.variants || '',
+                        Harga_Grosir: p.tier_prices || ''
+                    };
+                    if (hasStaffPermission('finance.read')) row.HPP = Number(p.hpp || 0);
+                    return row;
+                });
                 const ws = XLSX.utils.json_to_sheet(rows);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Produk');
@@ -168,6 +182,7 @@
                     const data = new Uint8Array(ev.target.result);
                     const wb = XLSX.read(data, { type: 'array' });
                     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                    const canManageCost = hasStaffPermission('finance.read');
                     const formatted = rows.map(r => ({
                         name: String(r.Nama_Produk || r.name || '').trim(),
                         hpp: Math.max(0, Number(r.HPP || r.hpp || 0)),
@@ -183,8 +198,19 @@
                         showToast('Tidak ada data produk valid di file Excel.', true);
                         return;
                     }
-                    const { error } = await sbClient.from('products').insert(formatted);
+                    const safePayload = formatted.map(({ hpp, ...product }) => product);
+                    const { data: inserted, error } = await sbClient.from('products').insert(safePayload).select('id');
                     if (error) throw error;
+
+                    if (canManageCost && Array.isArray(inserted)) {
+                        for (let index = 0; index < inserted.length; index++) {
+                            const { error: costError } = await sbClient.rpc('set_product_hpp', {
+                                p_product_id: Number(inserted[index].id),
+                                p_hpp: formatted[index].hpp
+                            });
+                            if (costError) throw costError;
+                        }
+                    }
                     showToast(`${formatted.length} produk berhasil diimpor!`);
                     e.target.value = '';
                     await syncFromCloud(false);
