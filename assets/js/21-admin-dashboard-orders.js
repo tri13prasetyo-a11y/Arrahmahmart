@@ -140,9 +140,7 @@
                             <select onchange="updateAdminOrderStatus('${escapeHtml(String(o.id))}', this.value)" class="border border-slate-200 rounded-lg px-2 py-1 font-bold text-[11px] bg-slate-50">
                                 ${['Menunggu Konfirmasi', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                             </select>
-                            <button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(o.id))}', '${escapeHtml(String(o.order_code || o.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
-                                🗑️ Hapus
-                            </button>
+                            ${hasStaffPermission('orders.delete') ? `<button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(o.id))}', '${escapeHtml(String(o.order_code || o.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">🗑️ Hapus</button>` : ''}
                         </div>
                     </div>
                     <p class="text-slate-600">${escapeHtml(o.items_summary || '-')}</p>
