@@ -178,6 +178,8 @@ CREATE POLICY products_public_read ON public.products
 CREATE POLICY products_auth_read ON public.products
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('catalog.read')));
+CREATE POLICY products_customer_read ON public.products
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY products_auth_insert ON public.products
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('products.write')));
@@ -197,6 +199,8 @@ CREATE POLICY bundles_public_read ON public.bundles
 CREATE POLICY bundles_auth_read ON public.bundles
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('catalog.read')));
+CREATE POLICY bundles_customer_read ON public.bundles
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY bundles_auth_insert ON public.bundles
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('promotions.write')));
@@ -215,6 +219,8 @@ CREATE POLICY tebus_murah_public_read ON public.tebus_murah
 CREATE POLICY tebus_murah_auth_read ON public.tebus_murah
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('catalog.read')));
+CREATE POLICY tebus_murah_customer_read ON public.tebus_murah
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY tebus_murah_auth_insert ON public.tebus_murah
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('promotions.write')));
@@ -233,6 +239,8 @@ CREATE POLICY vouchers_public_read ON public.vouchers
 CREATE POLICY vouchers_auth_read ON public.vouchers
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('catalog.read')));
+CREATE POLICY vouchers_customer_read ON public.vouchers
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY vouchers_auth_insert ON public.vouchers
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('promotions.write')));
@@ -287,6 +295,8 @@ CREATE POLICY store_settings_public_read ON public.store_settings
 CREATE POLICY store_settings_owner_read ON public.store_settings
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('settings.manage')));
+CREATE POLICY store_settings_customer_read ON public.store_settings
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY store_settings_owner_insert ON public.store_settings
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('settings.manage')));
@@ -306,6 +316,8 @@ CREATE POLICY headlines_public_read ON public.headlines
 CREATE POLICY headlines_auth_read ON public.headlines
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('content.manage')));
+CREATE POLICY headlines_customer_read ON public.headlines
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY headlines_auth_insert ON public.headlines
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('content.manage')));
@@ -324,6 +336,8 @@ CREATE POLICY period_discounts_public_read ON public.period_discounts
 CREATE POLICY period_discounts_auth_read ON public.period_discounts
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('content.manage')));
+CREATE POLICY period_discounts_customer_read ON public.period_discounts
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY period_discounts_auth_insert ON public.period_discounts
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('content.manage')));
@@ -342,6 +356,8 @@ CREATE POLICY store_headlines_public_read ON public.store_headlines
 CREATE POLICY store_headlines_auth_read ON public.store_headlines
   FOR SELECT TO authenticated
   USING ((SELECT private.has_staff_permission('content.manage')));
+CREATE POLICY store_headlines_customer_read ON public.store_headlines
+  FOR SELECT TO authenticated USING (true);
 CREATE POLICY store_headlines_auth_insert ON public.store_headlines
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT private.has_staff_permission('content.manage')));
@@ -423,11 +439,11 @@ GRANT SELECT (id, code, name, discount_amount, min_spend, max_uses, used_count, 
 GRANT SELECT (id, store_name, tagline, logo_url, wa_admin, bank_accounts, point_value, created_at,
   point_value_rupiah, point_min_spend, point_earn_amount, points_enabled, store_address)
   ON public.store_settings TO anon;
-GRANT SELECT ON public.headlines, public.period_discounts, public.store_headlines TO anon;
+GRANT SELECT ON public.headlines, public.period_discounts, public.store_headlines TO anon, authenticated;
 GRANT SELECT ON
   public.public_products, public.public_bundles, public.public_tebus_murah,
   public.public_vouchers, public.public_store_settings
-TO anon;
+TO anon, authenticated;
 
 -- No direct writes to orders/customers/admin_users/audit logs from browser roles.
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders FROM anon, authenticated;
