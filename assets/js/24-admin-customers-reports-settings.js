@@ -24,9 +24,7 @@
                             <button type="button" onclick="openCustomerWaChat('${escapeHtml(String(c.phone || ''))}', '${escapeHtml(String(c.name || ''))}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
                                 <span>💬</span><span>WA</span>
                             </button>
-                            <button type="button" onclick="editCustomerPointsManual('${escapeHtml(String(c.phone))}', ${pts})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-2.5 py-1.5 rounded-xl">
-                                Ubah Poin
-                            </button>
+${hasStaffPermission('points.adjust') ? `<button type="button" onclick="editCustomerPointsManual('${escapeHtml(String(c.phone))}', ${pts})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-2.5 py-1.5 rounded-xl">Ubah Poin</button>` : ''}
                         </div>
                     </div>
                 `;
@@ -35,6 +33,10 @@
 
         async function editCustomerPointsManual(custId, currentPts) {
             if (blockPreviewWrite('Perubahan poin pelanggan')) return;
+            if (!hasStaffPermission('points.adjust')) {
+                showToast('Hanya owner dengan MFA aktif yang dapat mengubah saldo poin.', true);
+                return;
+            }
             const val = prompt('Masukkan jumlah poin baru untuk pelanggan ini:', String(currentPts));
             if (val === null) return;
             const newPts = Math.max(0, Math.floor(Number(val)));
@@ -53,6 +55,10 @@
 
         async function resetAllCustomerPoints() {
             if (blockPreviewWrite('Reset poin pelanggan')) return;
+            if (!hasStaffPermission('points.adjust')) {
+                showToast('Hanya owner dengan MFA aktif yang dapat mereset poin pelanggan.', true);
+                return;
+            }
             if (!confirm('Yakin ingin mereset seluruh poin semua pelanggan menjadi 0?')) return;
             const { error } = await sbClient.from('customers').update({ points: 0 }).not('phone', 'is', null);
             if (error) {
