@@ -14,7 +14,8 @@
 | Checkout | UI updated; database transaction draft not applied | No |
 | Customer order history and points | Existing phone-number RPC preserved; requires production RLS/RPC regression after migration | No |
 | Admin dashboard | Read-only synthetic-data demo route added | No |
-| Admin CRUD and reports | Preview writes blocked; database-backed regression pending | No |
+| Admin CRUD and reports | Preview writes blocked; financial rules have regression tests in CI | No |
+| Finance reporting | Cash-basis totals, trusted HPP snapshots, negative-margin handling and Jakarta dates tested in CI | No |
 | Cancellation and stock restoration | SQL draft only; not applied | No |
 | RLS and SECURITY DEFINER grants | SQL drafts only; critical findings remain in production | No |
 
@@ -27,9 +28,10 @@
 ## Release gate
 
 The branch must not be merged or promoted until:
-- all four database drafts have been reviewed against the live schema;
+- all five database drafts have been reviewed against the live schema;
 - a verified backup and rollback plan exist;
 - RLS and function grants are applied and rechecked;
 - transaction tests pass for product, bundle, tebus, voucher, points, duplicate retry and cancellation;
+- new paid orders carry a trusted HPP snapshot version; legacy orders without one are reconciled from source records before profit is claimed;
 - customer and admin flows are tested with a designated test environment or controlled test data;
 - the owner approves production release.
