@@ -84,6 +84,7 @@
             const value = { ...(row || {}) };
             if (value.tagline !== undefined) value.store_tagline = value.tagline;
             if (value.wa_admin !== undefined) value.admin_wa = value.wa_admin;
+            if (value.store_address == null) value.store_address = storeSettings.store_address || '';
             return value;
         }
 
@@ -178,6 +179,7 @@
                 store_name: storeSettings.store_name,
                 store_tagline: storeSettings.store_tagline,
                 admin_wa: storeSettings.admin_wa,
+                store_address: storeSettings.store_address,
                 logo_url: safeCacheImage(storeSettings.logo_url),
                 bank_accounts: storeSettings.bank_accounts,
                 points_enabled: storeSettings.points_enabled,
