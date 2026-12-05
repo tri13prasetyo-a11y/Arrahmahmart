@@ -13,14 +13,14 @@ The application is intentionally being modularized without a full UI rewrite. Th
 | 11 | `assets/js/11-customer-catalog.js` | Products, vouchers, bundles and tebus murah catalogue |
 | 12 | `assets/js/12-customer-cart.js` | Cart, discounts, points, checkout and order submission |
 | 13 | `assets/js/13-customer-requests.js` | Product requests, WhatsApp helpers and image compression |
-| 20 | `assets/js/20-admin-core.js` | Routing, login and admin authorization |
-| 21 | `assets/js/21-admin-dashboard-orders.js` | Overview, statistics and order operations |
-| 22 | `assets/js/22-admin-products.js` | Product CRUD and spreadsheet import/export |
-| 23 | `assets/js/23-admin-promotions.js` | Voucher, bundle and tebus murah administration |
-| 24 | `assets/js/24-admin-customers-reports-settings.js` | Customers, reports and store settings |
+| 20 | `assets/js/20-admin-core.js` | Routing, login, admin authorization and lazy admin-module loader |
+| 21 | `assets/js/21-admin-dashboard-orders.js` | Overview, statistics and order operations — lazy-loaded |
+| 22 | `assets/js/22-admin-products.js` | Product CRUD and spreadsheet import/export — lazy-loaded |
+| 23 | `assets/js/23-admin-promotions.js` | Voucher, bundle and tebus murah administration — lazy-loaded |
+| 24 | `assets/js/24-admin-customers-reports-settings.js` | Customers, reports and store settings — lazy-loaded |
 | 90 | `assets/js/90-bootstrap.js` | Event registration and application startup |
 
-These are classic scripts loaded with `defer` in the exact order above. The current app uses shared top-level state and global handler functions because the existing HTML contains inline event handlers. Do not add a second declaration of a shared top-level `const` or `let`. A later migration to ES modules should be incremental and must expose only required UI handlers on `window`.
+The customer/core scripts (00, 10–13, 20 and 90) are classic scripts loaded with `defer` in dependency order. Admin feature modules (21–24) are loaded sequentially only after the admin route is opened. The current app uses shared top-level state and global handler functions because the existing HTML contains inline event handlers. Do not add a second declaration of a shared top-level `const` or `let`. A later migration to ES modules should be incremental and must expose only required UI handlers on `window`.
 
 ## Feature change rules
 
