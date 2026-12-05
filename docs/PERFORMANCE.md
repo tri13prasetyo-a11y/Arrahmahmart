@@ -5,6 +5,7 @@
 - Tailwind and Supabase client scripts are deferred so HTML parsing is not blocked.
 - XLSX is loaded only when an admin imports/exports product or report spreadsheets.
 - Chart.js is loaded only when the admin dashboard is opened.
+- Admin feature modules (orders, products, promotions, customer reports/settings) are loaded sequentially only after the admin route is opened.
 - Customer product search is debounced by 140 ms.
 - Product cards are rendered in pages of 24; the customer can load the next page without creating a large DOM at once.
 - Product images use asynchronous decoding and lazy loading below the first visible row.
