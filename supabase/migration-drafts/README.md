@@ -7,7 +7,8 @@ These files are reviewed drafts only. They have **not** been applied to the prod
 1. 01-public-views-and-rls.sql — safe public catalogue projections and operation-specific RLS. It restricts public table reads to the anonymous customer role; authenticated access is reserved for admin policies.
 2. 02-order-state-and-restoration.sql — idempotent cancellation, stock/voucher restoration, points ledger flags, and text order-ID RPC signatures.
 3. 03-authoritative-checkout.sql — database-calculated prices, stock, vouchers and points; atomic checkout; idempotent request IDs.
-4. 04-function-execution-allowlist.sql — explicit execute grants for the RPCs used by the current application.
+4. 04-function-execution-allowlist.sql — explicit execute grants for the RPCs used by the current application, including revocation of legacy UUID overloads.
+5. 05-headlines-rls.sql — separate public read from admin-only write access for headlines. Review this policy proposal before applying.
 
 ## Before applying
 
