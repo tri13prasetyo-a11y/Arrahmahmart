@@ -32,7 +32,7 @@
 The branch must not be merged or promoted until:
 - all nine database drafts have been reviewed against the live schema;
 - a verified backup and rollback plan exist;
-- RLS and function grants are applied and rechecked;
+- RLS and function grants are applied and rechecked, including the final policy allow-list in migration 09;
 - transaction tests pass for product, bundle, tebus, voucher, points, duplicate retry and cancellation;
 - new paid orders carry a trusted HPP snapshot version; legacy orders without one are reconciled from source records before profit is claimed;
 - customer OTP provider, staff invitation SMTP, owner MFA and all role-based positive/negative tests pass in a designated test environment;
