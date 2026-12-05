@@ -34,6 +34,7 @@
         }
 
         async function editCustomerPointsManual(custId, currentPts) {
+            if (blockPreviewWrite('Perubahan poin pelanggan')) return;
             const val = prompt('Masukkan jumlah poin baru untuk pelanggan ini:', String(currentPts));
             if (val === null) return;
             const newPts = Math.max(0, Math.floor(Number(val)));
@@ -51,6 +52,7 @@
         }
 
         async function resetAllCustomerPoints() {
+            if (blockPreviewWrite('Reset poin pelanggan')) return;
             if (!confirm('Yakin ingin mereset seluruh poin semua pelanggan menjadi 0?')) return;
             const { error } = await sbClient.from('customers').update({ points: 0 }).not('phone', 'is', null);
             if (error) {
@@ -92,6 +94,7 @@
         }
 
         async function toggleProductRequestStatus(id, currentStatus) {
+            if (blockPreviewWrite('Perubahan status request produk')) return;
             const nextStatus = currentStatus === 'Tersedia' ? 'Menunggu' : 'Tersedia';
             const { error } = await sbClient.from('product_requests').update({ status: nextStatus }).eq('id', id);
             if (error) {
@@ -103,7 +106,13 @@
         }
 
         async function deleteProductRequest(id) {
-            await sbClient.from('product_requests').delete().eq('id', id);
+            if (blockPreviewWrite('Penghapusan request produk')) return;
+            if (!confirm('Hapus request produk ini?')) return;
+            const { error } = await sbClient.from('product_requests').delete().eq('id', id);
+            if (error) {
+                showToast('Gagal menghapus request produk: ' + error.message, true);
+                return;
+            }
             showToast('Request produk dihapus.');
             await syncAdminPrivateTables();
         }
