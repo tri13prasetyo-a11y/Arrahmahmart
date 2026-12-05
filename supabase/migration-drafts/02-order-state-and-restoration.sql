@@ -49,7 +49,7 @@ BEGIN
 
     IF COALESCE(v_enabled, true) THEN
       v_points := GREATEST(0, COALESCE(NEW.points_earned, 0));
-      v_clean := REGEXP_REPLACE(COALESCE(NEW.customer_phone, ''), '\\D', '', 'g');
+      v_clean := REGEXP_REPLACE(COALESCE(NEW.customer_phone, ''), '\D', '', 'g');
 
       IF v_clean LIKE '0%' THEN
         v_clean := '62' || SUBSTRING(v_clean FROM 2);
@@ -66,9 +66,9 @@ BEGIN
         SELECT phone
           INTO v_customer_key
           FROM public.customers
-         WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') IN (v_clean, v_alt)
+         WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g') IN (v_clean, v_alt)
          ORDER BY CASE
-           WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') = v_clean THEN 0
+           WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g') = v_clean THEN 0
            ELSE 1
          END
          LIMIT 1
@@ -241,10 +241,10 @@ BEGIN
     SELECT phone
       INTO v_customer_key
       FROM public.customers
-     WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g')
+     WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g')
            IN (v_order.customer_phone, v_alt)
      ORDER BY CASE
-       WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g') = v_order.customer_phone THEN 0
+       WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g') = v_order.customer_phone THEN 0
        ELSE 1
      END
      LIMIT 1
