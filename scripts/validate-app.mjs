@@ -17,6 +17,7 @@ const lazyAdminModules = [
   'assets/js/22-admin-products.js',
   'assets/js/23-admin-promotions.js',
   'assets/js/24-admin-customers-reports-settings.js',
+  'assets/js/25-admin-finance.js',
 ];
 
 assert.deepEqual(actualScripts, expectedScripts, 'Application scripts must be included in documented dependency order.');
