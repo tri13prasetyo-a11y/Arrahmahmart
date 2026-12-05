@@ -280,7 +280,7 @@ REVOKE ALL ON TABLE
 FROM PUBLIC, anon, authenticated;
 
 -- Admin table access is still restricted by the policies above.
-GRANT ALL PRIVILEGES ON TABLE
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.bundles,
   public.customers,
   public.headlines,
