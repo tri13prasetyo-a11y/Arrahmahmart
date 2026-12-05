@@ -4,7 +4,7 @@ This document is the shared contract for the customer checkout, admin order scre
 
 ## Checkout inputs
 
-The browser sends customer name, normalized WhatsApp number, address, payment method, note, item identifiers/quantities, voucher code, points requested and an idempotency request ID. Browser-supplied prices, discounts, HPP, stock and points totals are display hints only; the database must recalculate them from current rows.
+The browser sends customer name, normalized WhatsApp number, address, payment method, note, item identifiers/quantities, voucher code, points requested and an idempotency request ID. Guest checkout remains available; redeeming points requires a verified Supabase Phone Auth session whose phone matches the checkout number. Browser-supplied prices, discounts, HPP, stock and points totals are display hints only; the database must recalculate them from current rows.
 
 ## Supported cart item types
 
@@ -57,4 +57,4 @@ Deletion requires admin authorization and a successful/previously recorded resto
 
 ## Current implementation status
 
-The current production `submit_order_safe` function still trusts browser-supplied prices/totals, does not use the request ID for idempotency, and does not reject insufficient stock. Existing cancellation does not restore stock or voucher usage. The SQL changes in `supabase/migration-drafts/` are drafts only and have not been applied to production.
+The current production `submit_order_safe` function still trusts browser-supplied prices/totals, does not use the request ID for idempotency, and does not reject insufficient stock. Existing cancellation does not restore stock or voucher usage. The SQL changes in `supabase/migration-drafts/` are drafts only and have not been applied to production. Migrations 01–09 must be reviewed and applied in order before this updated flow is released.
