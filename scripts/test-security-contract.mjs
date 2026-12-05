@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const rbac = fs.readFileSync('supabase/migration-drafts/06-staff-rbac-audit.sql', 'utf8');
+const customer = fs.readFileSync('supabase/migration-drafts/07-verified-customer-access.sql', 'utf8');
+const checkout = fs.readFileSync('supabase/migration-drafts/03-authoritative-checkout.sql', 'utf8');
+const allowlist = fs.readFileSync('supabase/migration-drafts/04-function-execution-allowlist.sql', 'utf8');
+const edge = fs.readFileSync('supabase/functions/manage-staff/index.ts', 'utf8');
+const staffUi = fs.readFileSync('assets/js/27-admin-staff.js', 'utf8');
+const securityUi = fs.readFileSync('assets/js/26-admin-security.js', 'utf8');
+const customerUi = fs.readFileSync('assets/js/10-customer-session.js', 'utf8');
+
+for (const role of ['owner', 'manager', 'staff']) {
+  assert.ok(rbac.includes(`v_role = '${role}'`), `RBAC permission matrix is missing ${role}.`);
+}
+
+assert.ok(rbac.includes("'staff.manage'") && rbac.includes("'finance.read'"), 'Owner-only permissions must exist.');
+assert.ok(rbac.includes("v_aal <> 'aal2'"), 'Sensitive actions must require AAL2.');
+assert.ok(rbac.includes('admin_users_select_self'), 'Staff identity rows must be self-readable only.');
+assert.ok(rbac.includes('REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders'), 'Browser roles must not directly mutate orders.');
+assert.ok(rbac.includes('REVOKE INSERT, UPDATE, DELETE ON TABLE public.admin_users'), 'Browser roles must not directly mutate staff roles.');
+assert.ok(rbac.includes('admin_audit_logs') && rbac.includes('changed_fields'), 'Audit log must store metadata.');
+assert.ok(!rbac.includes('to_jsonb(OLD)') || !rbac.includes('v_old, v_new'), 'Audit log must not persist raw before/after row values.');
+
+for (const fn of ['get_customer_info_by_phone(text)', 'get_customer_orders_by_phone(text)']) {
+  assert.ok(customer.includes(`REVOKE ALL ON FUNCTION public.${fn} FROM PUBLIC, anon, authenticated`), `Legacy phone lookup ${fn} must be revoked.`);
+}
+assert.ok(customer.includes('get_my_customer_info()') && customer.includes('get_my_customer_orders()'), 'Verified customer RPCs must exist.');
+assert.ok(customer.includes('phone_confirmed_at IS NOT NULL'), 'Customer RPCs must require a confirmed phone.');
+assert.ok(checkout.includes('Verifikasi nomor WhatsApp') && checkout.includes('v_auth_phone <> v_phone'), 'Points redemption must require the verified phone that owns the points.');
+
+assert.ok(allowlist.includes('REVOKE ALL ON FUNCTION public.admin_reset_all_points()'), 'Unsafe point reset RPC must be revoked.');
+assert.ok(allowlist.includes('REVOKE ALL ON FUNCTION public.grant_order_points_safe(uuid)'), 'Legacy point grant RPC must be revoked.');
+assert.ok(edge.includes('currentLevel !== \'aal2\'') && edge.includes('actor?.role !== \'owner\''), 'Staff Edge Function must enforce owner and MFA.');
+assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service key must exist only in server Edge Function source.');
+assert.ok(!staffUi.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Staff browser UI must never contain a service key.');
+assert.ok(securityUi.includes('mfa.enroll') && securityUi.includes('mfa.verify'), 'TOTP enrollment and verification UI must exist.');
+assert.ok(customerUi.includes('signInWithOtp') && customerUi.includes('verifyOtp'), 'Customer OTP flow must be real, not localStorage-only.');
+
+console.log('Security contract passed: role matrix, AAL2 gates, customer OTP, protected staff Edge Function, audit metadata and RPC revocations.');
