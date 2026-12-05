@@ -20,7 +20,7 @@ This document records the schema details confirmed from the current `arrahmahmar
 
 - `store_settings.tagline` is the database column; UI state uses `store_tagline`.
 - `store_settings.wa_admin` is the database column; UI state uses `admin_wa`.
-- `store_settings.store_address` is not present in the current database table. Do not include it in insert/update payloads until a reviewed migration adds it.
+- `store_settings.store_address` is not present in the current production table. Draft 01 adds it and exposes it through the safe public settings view; do not release the updated settings form before that migration is applied.
 - `customers.phone` is the primary key. Do not query or update customers by a non-existent `id` column.
 - `orders.id` is `text`, not UUID. RPC overloads taking `text` must be used unless the schema is deliberately migrated.
 
