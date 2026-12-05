@@ -326,7 +326,7 @@ GRANT SELECT ON
   public.public_tebus_murah,
   public.public_vouchers,
   public.public_store_settings
-TO anon, authenticated;
+TO anon;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
