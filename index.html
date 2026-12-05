@@ -249,22 +249,36 @@
                 <div class="lg:col-span-9 space-y-4">
                     <!-- TAB 1: RINGKASAN / OVERVIEW -->
                     <div id="admin-tab-overview" class="admin-tab-panel space-y-4">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs">
-                                <p class="text-[11px] text-slate-500 font-semibold">Omzet Lunas</p>
-                                <p id="stat-total-omzet" class="font-extrabold text-sm sm:text-base text-emerald-600 mt-1">Rp 0</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+                            <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-2xs">
+                                <p class="text-[11px] text-slate-500 font-semibold">Omzet Bersih (Lunas)</p>
+                                <p id="stat-total-omzet" class="font-extrabold text-sm sm:text-base text-emerald-700 mt-1">Rp 0</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Setelah diskon, tidak termasuk batal</p>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-sky-100 shadow-2xs">
+                                <p class="text-[11px] text-slate-500 font-semibold">Laba Kotor</p>
+                                <p id="stat-total-profit" class="font-extrabold text-sm sm:text-base text-sky-700 mt-1">Rp 0</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Omzet bersih dikurangi HPP</p>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-indigo-100 shadow-2xs">
+                                <p class="text-[11px] text-slate-500 font-semibold">Margin Laba</p>
+                                <p id="stat-total-margin" class="font-extrabold text-sm sm:text-base text-indigo-700 mt-1">—</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Laba kotor ÷ omzet bersih</p>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-amber-100 shadow-2xs">
+                                <p class="text-[11px] text-slate-500 font-semibold">HPP Terverifikasi</p>
+                                <p id="stat-total-hpp" class="font-extrabold text-sm sm:text-base text-amber-700 mt-1">Rp 0</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Dari snapshot saat transaksi</p>
                             </div>
                             <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs">
-                                <p class="text-[11px] text-slate-500 font-semibold">Estimasi Laba</p>
-                                <p id="stat-total-profit" class="font-extrabold text-sm sm:text-base text-sky-600 mt-1">Rp 0</p>
-                            </div>
-                            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs">
-                                <p class="text-[11px] text-slate-500 font-semibold">Total Pesanan</p>
+                                <p class="text-[11px] text-slate-500 font-semibold">Pesanan Aktif</p>
                                 <p id="stat-total-orders" class="font-extrabold text-sm sm:text-base text-slate-800 mt-1">0</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Tidak termasuk dibatalkan</p>
                             </div>
-                            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs">
+                            <div class="bg-white p-3.5 rounded-2xl border border-rose-100 shadow-2xs">
                                 <p class="text-[11px] text-slate-500 font-semibold">Stok Menipis (&le;5)</p>
                                 <p id="stat-low-stock" class="font-extrabold text-sm sm:text-base text-rose-600 mt-1">0 Produk</p>
+                                <p class="text-[9px] text-slate-400 mt-1">Perlu pemeriksaan stok</p>
                             </div>
                         </div>
 
