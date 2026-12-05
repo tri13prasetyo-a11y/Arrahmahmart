@@ -110,7 +110,7 @@ These settings require an owner to configure and verify them in the dashboard:
 
 ## Release order and verification
 
-Apply the SQL drafts in this order only after backup and test-environment verification:
+Apply the SQL drafts in this order only after backup and test-environment verification. Migration 09 is mandatory and must run last because PostgreSQL combines permissive policies with OR:
 
 1. 01-public-views-and-rls.sql
 2. 02-order-state-and-restoration.sql
@@ -120,6 +120,7 @@ Apply the SQL drafts in this order only after backup and test-environment verifi
 6. 06-staff-rbac-audit.sql
 7. 07-verified-customer-access.sql
 8. 08-finance-column-protection.sql
+9. 09-final-policy-allowlist.sql
 9. 09-final-policy-allowlist.sql
 
 Then deploy manage-staff, set its environment secrets, deploy the updated frontend, configure Auth Phone/WhatsApp and SMTP, enroll the owner MFA, and invite a test staff account.
