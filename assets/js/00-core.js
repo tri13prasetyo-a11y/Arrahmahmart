@@ -449,13 +449,19 @@
                     const bundleSource = canReadCatalogue ? 'bundles' : 'public_bundles';
                     const tebusSource = canReadCatalogue ? 'tebus_murah' : 'public_tebus_murah';
                     const settingsSource = canReadPrivateSettings ? 'store_settings' : 'public_store_settings';
+                    const productColumns = 'id,name,price,promo_price,stock,points,variants,tier_prices,img_fit,image_url,created_at';
+                    const bundleColumns = 'id,name,theme,product_1_id,product_2_id,product_3_id,product_4_id,product_5_id,original_price,promo_price,bundle_price,image_url,start_date,end_date,created_at,is_active,items_public';
                     const settingsColumns = canReadPrivateSettings
-                        ? 'id,store_name,tagline,wa_admin,store_address,logo_url,bank_accounts,points_enabled,point_value_rupiah,delete_auth_code'
+                        ? 'id,store_name,tagline,wa_admin,store_address,logo_url,bank_accounts,points_enabled,point_value_rupiah'
                         : '*';
                     const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
-                        sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
+                        canReadCatalogue
+                            ? sbClient.from(prodSource).select(productColumns).order('created_at', { ascending: false })
+                            : sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
-                        sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
+                        canReadCatalogue
+                            ? sbClient.from(bundleSource).select(bundleColumns).order('created_at', { ascending: false })
+                            : sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(settingsSource).select(settingsColumns).limit(1)
                     ]);
@@ -467,14 +473,26 @@
 
                     if (!prodRes.error && Array.isArray(prodRes.data)) {
                         products = prodRes.data;
+                        if (canReadCatalogue && hasStaffPermission('finance.read')) {
+                            const { data: costRows, error: costError } = await sbClient.rpc('get_owner_product_costs');
+                            if (!costError && Array.isArray(costRows)) {
+                                const costMap = new Map(costRows.map(row => [String(row.product_id), Number(row.hpp || 0)]));
+                                products = products.map(product => ({ ...product, hpp: costMap.get(String(product.id)) ?? 0 }));
+                            } else if (costError) {
+                                console.warn('Data HPP produk belum dapat dimuat:', costError.message);
+                            }
+                        }
                         trackTransferBytes(prodRes.data);
                     } else if (prodRes.error) {
                         console.warn('Katalog produk gagal dimuat:', prodRes.error.message);
                     }
                     if (!vouchRes.error && Array.isArray(vouchRes.data)) vouchers = vouchRes.data;
                     else if (vouchRes.error) console.warn('Voucher gagal dimuat:', vouchRes.error.message);
-                    if (!bundleRes.error && Array.isArray(bundleRes.data)) bundles = bundleRes.data;
-                    else if (bundleRes.error) console.warn('Bundling gagal dimuat:', bundleRes.error.message);
+                    if (!bundleRes.error && Array.isArray(bundleRes.data)) {
+                        bundles = canReadCatalogue
+                            ? bundleRes.data.map(bundle => ({ ...bundle, items: Array.isArray(bundle.items_public) ? bundle.items_public : [] }))
+                            : bundleRes.data;
+                    } else if (bundleRes.error) console.warn('Bundling gagal dimuat:', bundleRes.error.message);
                     if (!tebusRes.error && Array.isArray(tebusRes.data)) tebusMurahList = tebusRes.data;
                     else if (tebusRes.error) console.warn('Tebus murah gagal dimuat:', tebusRes.error.message);
                     if (!setRes.error && Array.isArray(setRes.data) && setRes.data[0]) {
@@ -515,7 +533,7 @@
 
                 const [ordRes, custRes, reqRes] = await Promise.all([
                     canReadOrders
-                        ? sbClient.from('orders').select('*').order('created_at', { ascending: false })
+                        ? sbClient.from('orders').select('id,iso_date,display_date,name,phone,address,subtotal,total_discount,final_total,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,total_amount,payment_status,discount_amount,voucher_code,note').order('created_at', { ascending: false })
                         : Promise.resolve({ data: [], error: null }),
                     canReadCustomers
                         ? sbClient.from('customers').select('*').order('points', { ascending: false })
@@ -526,6 +544,15 @@
                 ]);
 
                 orders = !ordRes.error && Array.isArray(ordRes.data) ? ordRes.data : [];
+                if (canReadOrders && hasStaffPermission('finance.read')) {
+                    const { data: financeRows, error: financeError } = await sbClient.rpc('get_owner_finance_orders');
+                    if (!financeError && Array.isArray(financeRows)) {
+                        const financeMap = new Map(financeRows.map(row => [String(row.order_id), row]));
+                        orders = orders.map(order => ({ ...order, ...(financeMap.get(String(order.id)) || {}) }));
+                    } else if (financeError) {
+                        console.warn('Snapshot keuangan pesanan belum dapat dimuat:', financeError.message);
+                    }
+                }
                 customersList = !custRes.error && Array.isArray(custRes.data) ? custRes.data : [];
                 productRequests = !reqRes.error && Array.isArray(reqRes.data) ? reqRes.data : [];
 
