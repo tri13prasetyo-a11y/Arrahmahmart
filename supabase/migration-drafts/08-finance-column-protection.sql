@@ -78,6 +78,11 @@ CREATE TRIGGER bundles_strip_private_costs
 BEFORE INSERT OR UPDATE OF items ON public.bundles
 FOR EACH ROW EXECUTE FUNCTION private.strip_bundle_private_costs();
 
+-- Sanitize legacy bundle JSON as well as future writes. This trigger runs
+-- before the public projection trigger so HPP/cost keys are removed at source.
+UPDATE public.bundles
+   SET items = COALESCE(items, '[]'::jsonb);
+
 -- Store settings: phone-authenticated customers and staff receive only
 -- storefront-safe settings columns. Delete codes, admin PINs and private
 -- configuration columns are never selected by browser roles.
