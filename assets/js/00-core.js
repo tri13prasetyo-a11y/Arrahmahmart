@@ -291,10 +291,10 @@
         async function syncFromCloud(manual = false) {
             if (!sbClient) return;
             try {
-                const prodSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'products' : 'public_products';
-                const voucherSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'vouchers' : 'public_vouchers';
-                const bundleSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'bundles' : 'public_bundles';
-                const tebusSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'tebus_murah' : 'public_tebus_murah';
+                const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
+                const voucherSource = isAdminLoggedIn ? 'vouchers' : 'public_vouchers';
+                const bundleSource = isAdminLoggedIn ? 'bundles' : 'public_bundles';
+                const tebusSource = isAdminLoggedIn ? 'tebus_murah' : 'public_tebus_murah';
                 const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
                 const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
                     sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
