@@ -17,7 +17,7 @@
 | Admin CRUD and reports | Role-aware UI, owner-only staff manager and AAL2 MFA UI; database enforcement is draft-only | No |
 | Finance reporting | Cash-basis totals, trusted HPP snapshots, negative-margin handling and Jakarta dates tested in CI | No |
 | Cancellation and stock restoration | SQL draft only; not applied | No |
-| RLS and SECURITY DEFINER grants | SQL drafts 01–08 only; production remains exposed until applied and rechecked | No |
+| RLS and SECURITY DEFINER grants | SQL drafts 01–09 only; production remains exposed until applied and rechecked | No |
 | Staff RBAC and MFA | Role matrix, owner Edge Function and AAL2 checks in source; migration/deployment pending | No |
 | HPP and finance column privacy | Owner-only RPC design and column-level grants drafted; database verification pending | No |
 
@@ -30,7 +30,7 @@
 ## Release gate
 
 The branch must not be merged or promoted until:
-- all eight database drafts have been reviewed against the live schema;
+- all nine database drafts have been reviewed against the live schema;
 - a verified backup and rollback plan exist;
 - RLS and function grants are applied and rechecked;
 - transaction tests pass for product, bundle, tebus, voucher, points, duplicate retry and cancellation;
