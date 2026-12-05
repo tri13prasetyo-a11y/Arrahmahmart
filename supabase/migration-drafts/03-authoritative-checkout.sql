@@ -6,7 +6,8 @@
 -- - Lock inventory and promotion rows before committing an order.
 -- - Reject insufficient stock, inactive promotions and invalid points.
 -- - Make retries idempotent using orders.request_id.
--- - Preserve the existing customer flow (name + WhatsApp number; no OTP).
+-- - Preserve guest checkout (name + WhatsApp number); redeeming customer points
+--   requires a verified phone Auth session after migration 07.
 --
 -- Existing production data is not rewritten by this migration. It only adds
 -- indexes and replaces the checkout RPC used for new orders.
