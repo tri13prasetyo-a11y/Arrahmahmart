@@ -222,6 +222,7 @@
                 store_name: document.getElementById('set-store-name').value.trim() || 'ArrahmahMart',
                 tagline: document.getElementById('set-store-tagline').value.trim(),
                 wa_admin: normalizeIdPhone(document.getElementById('set-admin-wa').value),
+                store_address: document.getElementById('set-store-address').value.trim(),
                 logo_url,
                 delete_auth_code: deleteCodeInput,
                 bank_accounts: document.getElementById('set-bank-accounts').value.trim(),
