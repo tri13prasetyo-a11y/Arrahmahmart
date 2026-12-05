@@ -3,6 +3,8 @@
  * Keep this as a classic script until the gradual ES-module migration.
  */
 // ================= SESI & RIWAYAT PESANAN CUSTOMER =================
+        let pendingCustomerPhoneOtp = '';
+
         function scrollToAdminPromoSection(sectionId) {
             const el = document.getElementById(sectionId);
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -39,84 +41,106 @@
         }
 
         async function restoreCustomerSession() {
-            const savedPhone = localStorage.getItem(CUSTOMER_PHONE_KEY);
-            if (savedPhone) {
-                verifiedCustomerPhone = savedPhone;
-                const phoneInput = document.getElementById('order-phone');
-                if (phoneInput && !phoneInput.value) phoneInput.value = savedPhone;
-            }
-            if (verifiedCustomerPhone) {
-                await loadCustomerPrivateData();
-            } else {
+            // A phone typed into a form or stored in localStorage is not proof
+            // of identity. Only a Supabase Auth phone with phone_confirmed_at
+            // can unlock private customer history and points.
+            try {
+                localStorage.removeItem('am_customer_phone_v3');
+                if (!sbClient || IS_PREVIEW_MODE) throw new Error('Customer auth unavailable');
+                const { data: { user }, error } = await sbClient.auth.getUser();
+                if (error) throw error;
+
+                if (user?.phone && user.phone_confirmed_at) {
+                    verifiedCustomerPhone = normalizeIdPhone(user.phone);
+                    const phoneInput = document.getElementById('order-phone');
+                    if (phoneInput && !phoneInput.value) phoneInput.value = verifiedCustomerPhone;
+                    await loadCustomerPrivateData();
+                } else {
+                    verifiedCustomerPhone = '';
+                    currentCustomerPoints = 0;
+                    customerPrivateOrders = [];
+                    updateCustomerPointsBadge();
+                    renderCustomerMyOrders();
+                }
+            } catch (error) {
+                verifiedCustomerPhone = '';
                 currentCustomerPoints = 0;
                 customerPrivateOrders = [];
+                updateCustomerPointsBadge();
+                renderCustomerMyOrders();
             }
-            updateCustomerPointsBadge();
             updateCartUI();
         }
 
         async function loadCustomerPrivateData() {
-            if (IS_PREVIEW_MODE) {
+            if (IS_PREVIEW_MODE || !sbClient || !verifiedCustomerPhone) {
                 currentCustomerPoints = 0;
                 customerPrivateOrders = [];
                 updateCustomerPointsBadge();
                 renderCustomerMyOrders();
                 return;
             }
-            if (!sbClient || !verifiedCustomerPhone) {
-                currentCustomerPoints = 0;
-                customerPrivateOrders = [];
-                updateCustomerPointsBadge();
-                renderCustomerMyOrders();
-                return;
-            }
+
             try {
-                const [ordersRes, infoRes] = await Promise.all([
-                    sbClient.rpc('get_customer_orders_by_phone', { p_phone: verifiedCustomerPhone }),
-                    sbClient.rpc('get_customer_info_by_phone', { p_phone: verifiedCustomerPhone })
-                ]);
-                customerPrivateOrders = (!ordersRes.error && Array.isArray(ordersRes.data)) ? ordersRes.data : [];
-                if (!infoRes.error && infoRes.data) {
-                    currentCustomerPoints = Number(infoRes.data.points || 0);
-                    const nameInput = document.getElementById('order-name');
-                    const addrInput = document.getElementById('order-address');
-                    if (nameInput && !nameInput.value && infoRes.data.name) nameInput.value = infoRes.data.name;
-                    if (addrInput && !addrInput.value && infoRes.data.address) addrInput.value = infoRes.data.address;
-                } else {
+                const { data: { user }, error: userError } = await sbClient.auth.getUser();
+                if (userError || !user?.phone_confirmed_at || normalizeIdPhone(user.phone) !== verifiedCustomerPhone) {
+                    verifiedCustomerPhone = '';
                     currentCustomerPoints = 0;
+                    customerPrivateOrders = [];
+                    updateCustomerPointsBadge();
+                    renderCustomerMyOrders();
+                    return;
                 }
+
+                const [ordersRes, infoRes] = await Promise.all([
+                    sbClient.rpc('get_my_customer_orders'),
+                    sbClient.rpc('get_my_customer_info')
+                ]);
+
+                if (ordersRes.error) throw ordersRes.error;
+                if (infoRes.error) throw infoRes.error;
+
+                customerPrivateOrders = Array.isArray(ordersRes.data) ? ordersRes.data : [];
+                currentCustomerPoints = Number(infoRes.data?.points || 0);
+
+                const nameInput = document.getElementById('order-name');
+                const addrInput = document.getElementById('order-address');
+                if (nameInput && !nameInput.value && infoRes.data?.name) nameInput.value = infoRes.data.name;
+                if (addrInput && !addrInput.value && infoRes.data?.address) addrInput.value = infoRes.data.address;
+
                 updateCustomerPointsBadge();
                 renderCustomerMyOrders();
-            } catch (e) {
-                console.warn('Gagal memuat data customer:', e);
+            } catch (error) {
+                console.warn('Gagal memuat data customer terverifikasi:', error);
+                currentCustomerPoints = 0;
+                customerPrivateOrders = [];
+                updateCustomerPointsBadge();
+                renderCustomerMyOrders();
+                showToast('Riwayat dan poin belum dapat dimuat. Silakan verifikasi ulang nomor WhatsApp.', true);
             }
         }
 
         async function sendCustomerOtp() {
-            const rawPhone = document.getElementById('order-phone')?.value || '';
-            const cleanPhone = normalizeIdPhone(rawPhone);
-            if (cleanPhone.length < 10) {
-                showToast('Masukkan nomor WhatsApp yang valid (min. 10 digit).', true);
+            if (verifiedCustomerPhone) {
+                await loadCustomerPrivateData();
+                updateCartUI();
+                showToast('Akun pelanggan sudah terverifikasi.');
                 return;
             }
-            const isDifferentPhone = verifiedCustomerPhone && verifiedCustomerPhone !== cleanPhone;
-            verifiedCustomerPhone = cleanPhone;
-            localStorage.setItem(CUSTOMER_PHONE_KEY, cleanPhone);
-            if (isDifferentPhone) {
-                const cb = document.getElementById('use-points-checkbox');
-                if (cb) cb.checked = false;
-            }
-            await loadCustomerPrivateData();
-            updateCartUI();
-            const unitRp = Number(storeSettings.point_value_rupiah ?? 10);
-            showToast(`Saldo poin dimuat: ${currentCustomerPoints} Poin (= Rp ${(currentCustomerPoints * unitRp).toLocaleString('id-ID')})`);
+            const orderPhone = document.getElementById('order-phone')?.value || '';
+            openCustomerPhoneModal();
+            const modalPhone = document.getElementById('modal-customer-phone-input');
+            if (modalPhone && orderPhone) modalPhone.value = orderPhone;
         }
 
         function openCustomerPhoneModal() {
             const modal = document.getElementById('customer-phone-modal');
             const inp = document.getElementById('modal-customer-phone-input');
             if (!modal || !inp) return;
-            inp.value = verifiedCustomerPhone || '';
+            inp.value = verifiedCustomerPhone || document.getElementById('order-phone')?.value || '';
+            document.getElementById('customer-otp-step')?.classList.add('hidden');
+            const sendBtn = document.getElementById('customer-otp-send-btn');
+            if (sendBtn) sendBtn.classList.remove('hidden');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => inp.focus(), 50);
@@ -130,31 +154,109 @@
         }
 
         async function submitCustomerPhoneModal() {
-            const raw = document.getElementById('modal-customer-phone-input')?.value || '';
-            const clean = normalizeIdPhone(raw);
-            if (clean.length < 10) {
-                showToast('Nomor WhatsApp minimal 10 digit.', true);
+            if (IS_PREVIEW_MODE || !sbClient) {
+                showToast('Verifikasi pelanggan tersedia pada aplikasi utama setelah OTP dikonfigurasi.', true);
                 return;
             }
-            const isDifferentPhone = verifiedCustomerPhone && verifiedCustomerPhone !== clean;
-            verifiedCustomerPhone = clean;
-            localStorage.setItem(CUSTOMER_PHONE_KEY, clean);
 
-            const phoneInput = document.getElementById('order-phone');
-            if (phoneInput) phoneInput.value = clean;
-            if (isDifferentPhone) {
-                const cb = document.getElementById('use-points-checkbox');
-                if (cb) cb.checked = false;
-                const nameInput = document.getElementById('order-name');
-                const addrInput = document.getElementById('order-address');
-                if (nameInput) nameInput.value = '';
-                if (addrInput) addrInput.value = '';
+            const raw = document.getElementById('modal-customer-phone-input')?.value || '';
+            const clean = normalizeIdPhone(raw);
+            if (clean.length < 10 || clean.length > 15) {
+                showToast('Masukkan nomor WhatsApp yang valid.', true);
+                return;
             }
 
-            closeCustomerPhoneModal();
-            await loadCustomerPrivateData();
-            updateCartUI();
-            showToast('Nomor WhatsApp tersimpan! Saldo poin & rupiah diperbarui.');
+            const sendBtn = document.getElementById('customer-otp-send-btn');
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.textContent = 'Mengirim kode...';
+            }
+
+            try {
+                // WhatsApp delivery is supported by Supabase Phone Auth with
+                // Twilio or Twilio Verify configured in Auth > Providers.
+                const { error } = await sbClient.auth.signInWithOtp({
+                    phone: '+' + clean,
+                    options: { channel: 'whatsapp' }
+                });
+                if (error) throw error;
+
+                pendingCustomerPhoneOtp = clean;
+                document.getElementById('customer-otp-step')?.classList.remove('hidden');
+                if (sendBtn) {
+                    sendBtn.classList.add('hidden');
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Kirim kode OTP';
+                }
+                showToast('Kode verifikasi dikirim melalui WhatsApp. Periksa pesan Anda.');
+                document.getElementById('customer-otp-code')?.focus();
+            } catch (error) {
+                console.error('Customer OTP send error:', error);
+                showToast('OTP belum dapat dikirim. Pastikan Phone Auth dan provider WhatsApp Twilio sudah diatur di Supabase.', true);
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Kirim ulang kode';
+                    sendBtn.classList.remove('hidden');
+                }
+            }
+        }
+
+        async function verifyCustomerOtp() {
+            const code = String(document.getElementById('customer-otp-code')?.value || '').replace(/\D/g, '');
+            if (!pendingCustomerPhoneOtp || code.length !== 6) {
+                showToast('Masukkan kode OTP 6 digit yang dikirim ke WhatsApp Anda.', true);
+                return;
+            }
+
+            const verifyBtn = document.getElementById('customer-otp-verify-btn');
+            if (verifyBtn) {
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = 'Memverifikasi...';
+            }
+
+            try {
+                const { data, error } = await sbClient.auth.verifyOtp({
+                    phone: '+' + pendingCustomerPhoneOtp,
+                    token: code,
+                    type: 'sms'
+                });
+                if (error) throw error;
+
+                const user = data.user;
+                if (!user?.phone_confirmed_at || normalizeIdPhone(user.phone) !== pendingCustomerPhoneOtp) {
+                    throw new Error('Nomor belum terverifikasi. Silakan ulangi proses OTP.');
+                }
+
+                const previousPhone = verifiedCustomerPhone;
+                verifiedCustomerPhone = pendingCustomerPhoneOtp;
+                pendingCustomerPhoneOtp = '';
+                const phoneInput = document.getElementById('order-phone');
+                if (phoneInput) phoneInput.value = verifiedCustomerPhone;
+
+                if (previousPhone && previousPhone !== verifiedCustomerPhone) {
+                    const checkbox = document.getElementById('use-points-checkbox');
+                    if (checkbox) checkbox.checked = false;
+                    const nameInput = document.getElementById('order-name');
+                    const addressInput = document.getElementById('order-address');
+                    if (nameInput) nameInput.value = '';
+                    if (addressInput) addressInput.value = '';
+                }
+
+                const otpInput = document.getElementById('customer-otp-code');
+                if (otpInput) otpInput.value = '';
+                closeCustomerPhoneModal();
+                await loadCustomerPrivateData();
+                updateCartUI();
+                showToast('Nomor WhatsApp berhasil diverifikasi. Poin dan riwayat pesanan sekarang aman di akun Anda.');
+            } catch (error) {
+                console.error('Customer OTP verify error:', error);
+                showToast('Kode OTP salah atau kedaluwarsa. Silakan coba lagi.', true);
+            } finally {
+                if (verifyBtn) {
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = 'Verifikasi nomor';
+                }
+            }
         }
 
         function toggleMyOrdersPanel() {
