@@ -73,6 +73,7 @@
         <section id="view-customer" class="space-y-3">
             <div id="customer-order-notice" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 p-3.5 rounded-2xl shadow-2xs text-xs space-y-2"></div>
             <div id="cloud-status-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-950 p-3 rounded-2xl shadow-2xs text-xs space-y-1"></div>
+            <div id="preview-mode-banner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 p-3.5 rounded-2xl text-xs space-y-1"><p class="font-extrabold">Mode pratinjau ArrahmahMart</p><p>Katalog memakai data toko saat ini. Pesanan, request produk, data pribadi pelanggan, dan panel admin tidak dapat diubah dari tautan pratinjau.</p></div>
 
             <!-- 1. BARIS KATEGORI HORIZONTAL -->
             <div class="bg-white/95 backdrop-blur-xs p-2.5 rounded-2xl shadow-2xs border border-orange-100/80 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs sm:text-sm">
@@ -772,9 +773,26 @@
 
     <script>
         // ================= KONFIGURASI SUPABASE =================
-        const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-        const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        const SUPABASE_URL = 'https://oeoskmyvumfwihbrmfkx.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
+        const PRODUCTION_HOSTS = ['arrahmahmart.vercel.app', 'arrahmahmart-tri-c499.vercel.app', 'arrahmahmart-git-main-tri-c499.vercel.app'];
+        const IS_PREVIEW_MODE = !PRODUCTION_HOSTS.includes(window.location.hostname);
+        const previewReadOnlyFetch = async (input, init = {}) => {
+            const method = String(init.method || input?.method || 'GET').toUpperCase();
+            if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return fetch(input, init);
+            return new Response(JSON.stringify({ message: 'Mode pratinjau hanya mengizinkan pembacaan data.' }), {
+                status: 403,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        };
+        const sbClient = window.supabase ? window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY,
+            IS_PREVIEW_MODE ? {
+                global: { fetch: previewReadOnlyFetch },
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            } : undefined
+        ) : null;
 
         // ================= STATE GLOBAL =================
         const CATALOG_CACHE_KEY = 'am_catalog_cache_v3';
@@ -797,7 +815,7 @@
             logo_url: '',
             bank_accounts: '',
             points_enabled: true,
-            point_value_rupiah: 10,
+            point_value_rupiah: 100,
             delete_auth_code: ''
         };
 
@@ -828,6 +846,19 @@
             if (digits.startsWith('0')) digits = '62' + digits.slice(1);
             else if (digits.startsWith('8')) digits = '62' + digits;
             return digits;
+        }
+
+        function normalizeStoreSettings(row) {
+            const value = { ...(row || {}) };
+            if (value.tagline !== undefined) value.store_tagline = value.tagline;
+            if (value.wa_admin !== undefined) value.admin_wa = value.wa_admin;
+            return value;
+        }
+
+        function blockPreviewWrite(action) {
+            if (!IS_PREVIEW_MODE) return false;
+            showToast(`${action || 'Aksi ini'} dinonaktifkan pada mode pratinjau.`, true);
+            return true;
         }
 
         function showToast(msg, isError = false) {
@@ -931,7 +962,7 @@
                 if (Array.isArray(cached.tebusMurahList)) tebusMurahList = cached.tebusMurahList;
                 if (cached.storeSettings && typeof cached.storeSettings === 'object') {
                     const { delete_auth_code, ...safeSettings } = cached.storeSettings;
-                    storeSettings = { ...storeSettings, ...safeSettings };
+                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...safeSettings });
                 }
                 refreshCartItemsFromCatalog();
                 applyStoreSettingsToUI();
@@ -1030,13 +1061,16 @@
         async function syncFromCloud(manual = false) {
             if (!sbClient) return;
             try {
-                const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
+                const prodSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'products' : 'public_products';
+                const voucherSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'vouchers' : 'public_vouchers';
+                const bundleSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'bundles' : 'public_bundles';
+                const tebusSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'tebus_murah' : 'public_tebus_murah';
                 const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
                 const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
                     sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
-                    sbClient.from('vouchers').select('*').order('created_at', { ascending: false }),
-                    sbClient.from('bundles').select('*').order('created_at', { ascending: false }),
-                    sbClient.from('tebus_murah').select('*').order('created_at', { ascending: false }),
+                    sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
                     sbClient.from(settingsSource).select('*').limit(1)
                 ]);
 
@@ -1048,7 +1082,7 @@
                 if (!bundleRes.error && Array.isArray(bundleRes.data)) bundles = bundleRes.data;
                 if (!tebusRes.error && Array.isArray(tebusRes.data)) tebusMurahList = tebusRes.data;
                 if (!setRes.error && Array.isArray(setRes.data) && setRes.data[0]) {
-                    storeSettings = { ...storeSettings, ...setRes.data[0] };
+                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...setRes.data[0] });
                 }
 
                 refreshCartItemsFromCatalog();
@@ -1149,6 +1183,13 @@
         }
 
         async function loadCustomerPrivateData() {
+            if (IS_PREVIEW_MODE) {
+                currentCustomerPoints = 0;
+                customerPrivateOrders = [];
+                updateCustomerPointsBadge();
+                renderCustomerMyOrders();
+                return;
+            }
             if (!sbClient || !verifiedCustomerPhone) {
                 currentCustomerPoints = 0;
                 customerPrivateOrders = [];
@@ -1489,7 +1530,7 @@
                 return;
             }
             const activeBundles = bundles.filter(b => {
-                if (b.is_active === false) return false;
+                if (b.is_active === false || !Array.isArray(b.items) || b.items.length === 0 || Number(b.bundle_price || 0) <= 0) return false;
                 if (!searchVal) return true;
                 const itemNames = (b.items || []).map(it => it.name).join(' ').toLowerCase();
                 return (b.name || '').toLowerCase().includes(searchVal) || itemNames.includes(searchVal);
@@ -1775,10 +1816,11 @@
             const items = Array.isArray(b.items) ? b.items : [];
             const existing = cart.find(c => c.type === 'bundle' && String(c.bundleId) === String(b.id));
 
+            const nextBundleQty = Number(existing?.qty || 0) + 1;
             for (const it of items) {
                 const prod = products.find(p => String(p.id) === String(it.product_id));
                 const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
-                if (!prod || available < Number(it.qty || 1)) {
+                if (!prod || available < Number(it.qty || 1) * nextBundleQty) {
                     showToast(`Stok produk "${it.name}" tidak mencukupi untuk paket ini.`, true);
                     return;
                 }
@@ -1924,9 +1966,9 @@
                 } else if (appliedVoucher.discount_type === 'percent') {
                     voucherDiscount = Math.round(voucherEligibleSubtotal * (Number(appliedVoucher.discount_value || 0) / 100));
                 } else {
-                    voucherDiscount = Number(appliedVoucher.discount_value || 0);
+                    voucherDiscount = Number(appliedVoucher.discount_value || appliedVoucher.discount_amount || 0);
                 }
-                voucherDiscount = Math.min(voucherDiscount, subtotal);
+                voucherDiscount = Math.min(voucherDiscount, voucherEligibleSubtotal);
             }
 
             const afterVoucher = Math.max(0, subtotal - voucherDiscount);
@@ -1967,7 +2009,8 @@
                 showToast('Kode voucher tidak ditemukan atau sudah tidak aktif.', true);
                 return;
             }
-            if (found.quota !== null && found.quota !== undefined && Number(found.used_count || 0) >= Number(found.quota)) {
+            const voucherLimit = found.quota ?? found.max_uses ?? found.max_usage;
+            if (voucherLimit !== null && voucherLimit !== undefined && Number(found.used_count || 0) >= Number(voucherLimit)) {
                 showToast('Kuota voucher ini sudah habis.', true);
                 return;
             }
@@ -2090,10 +2133,16 @@
         }
 
         async function submitOrder() {
+            if (blockPreviewWrite('Pengiriman pesanan')) return;
+            if (!sbClient) {
+                showToast('Koneksi database belum tersedia. Muat ulang halaman.', true);
+                return;
+            }
             if (cart.length === 0) {
                 showToast('Keranjang masih kosong!', true);
                 return;
             }
+
             const name = document.getElementById('order-name')?.value.trim();
             const phone = normalizeIdPhone(document.getElementById('order-phone')?.value || '');
             const address = document.getElementById('order-address')?.value.trim();
@@ -2117,13 +2166,19 @@
                 btn.textContent = 'Memproses Pesanan...';
             }
 
+            let waWindow = null;
             try {
-                verifiedCustomerPhone = phone;
-                localStorage.setItem(CUSTOMER_PHONE_KEY, phone);
+                waWindow = window.open('about:blank', '_blank');
+            } catch (_) {}
 
+            try {
+                const requestId = window.crypto && typeof window.crypto.randomUUID === 'function'
+                    ? window.crypto.randomUUID()
+                    : null;
                 const orderCode = 'AM-' + Date.now().toString().slice(-6);
-                const itemsSummary = cart.map(c => `${c.name} (${c.qty}x)`).join(', ');
+                const itemsSummary = cart.map(item => `${item.name} (${item.qty}x)`).join(', ');
                 const orderPayload = {
+                    request_id: requestId,
                     order_code: orderCode,
                     customer_name: name,
                     customer_phone: phone,
@@ -2140,8 +2195,11 @@
                     note
                 };
 
-                const { error } = await sbClient.rpc('submit_order_safe', { p_order: orderPayload });
+                const { data: submitResult, error } = await sbClient.rpc('submit_order_safe', { p_order: orderPayload });
                 if (error) throw error;
+                if (submitResult && submitResult.ok === false) {
+                    throw new Error(submitResult.message || 'Pesanan tidak dapat diproses.');
+                }
 
                 const waText = [
                     `Assalamu'alaikum *${storeSettings.store_name || 'ArrahmahMart'}*, saya ingin memesan:`,
@@ -2149,15 +2207,17 @@
                     `Nama: *${name}*`,
                     `No. WA: ${phone}`,
                     `Alamat: ${address}`,
-                    ``,
-                    `*Daftar Belanja:*`,
-                    ...cart.map(c => `- ${c.name} (${c.qty}x) = Rp ${(c.price * c.qty).toLocaleString('id-ID')}`),
-                    ``,
+                    '',
+                    '*Daftar Belanja:*',
+                    ...cart.map(item => `- ${item.name} (${item.qty}x) = Rp ${(Number(item.price || 0) * Number(item.qty || 1)).toLocaleString('id-ID')}`),
+                    '',
                     `Total Bayar: *Rp ${totals.grandTotal.toLocaleString('id-ID')}*`,
                     `Pembayaran: ${payment}`,
                     note ? `Catatan: ${note}` : ''
                 ].filter(Boolean).join('\n');
 
+                verifiedCustomerPhone = phone;
+                localStorage.setItem(CUSTOMER_PHONE_KEY, phone);
                 cart = [];
                 appliedVoucher = null;
                 const usePtsCb = document.getElementById('use-points-checkbox');
@@ -2170,15 +2230,21 @@
                 const noticeBox = document.getElementById('customer-order-notice');
                 if (noticeBox) {
                     noticeBox.innerHTML = `
-                        <p class="font-extrabold">✅ Pesanan #${orderCode} Berhasil Dicatat!</p>
+                        <p class="font-extrabold">✅ Pesanan #${escapeHtml(orderCode)} Berhasil Dicatat!</p>
                         <p>Anda dapat memantau status pesanan kapan saja melalui tombol <strong>Pesanan Saya</strong>.</p>
                     `;
                     noticeBox.classList.remove('hidden');
                 }
 
                 const adminWa = normalizeIdPhone(storeSettings.admin_wa || '6281234567890');
-                window.open(`https://wa.me/${adminWa}?text=${encodeURIComponent(waText)}`, '_blank');
+                const waUrl = `https://wa.me/${adminWa}?text=${encodeURIComponent(waText)}`;
+                if (waWindow && !waWindow.closed) {
+                    waWindow.location.href = waUrl;
+                } else {
+                    showToast('Pesanan tersimpan. Jika WhatsApp tidak terbuka, hubungi admin melalui tombol WA Admin.');
+                }
             } catch (err) {
+                if (waWindow && !waWindow.closed) waWindow.close();
                 console.error('Submit order error:', err);
                 showToast('Gagal mengirim pesanan: ' + (err.message || 'Coba lagi'), true);
             } finally {
@@ -2189,7 +2255,7 @@
             }
         }
 
-        // ================= REQUEST PRODUK & WA ADMIN =================
+                // ================= REQUEST PRODUK & WA ADMIN =================
         function openAdminWaChat() {
             const adminWa = normalizeIdPhone(storeSettings.admin_wa || '6281234567890');
             const msg = `Assalamu'alaikum ${storeSettings.store_name || 'ArrahmahMart'}, saya ingin bertanya seputar produk/pesanan.`;
@@ -2225,6 +2291,7 @@
         }
 
         async function submitProductRequest() {
+            if (blockPreviewWrite('Pengiriman request produk')) return;
             const customer_name = document.getElementById('req-cust-name')?.value.trim();
             const customer_phone = normalizeIdPhone(document.getElementById('req-cust-phone')?.value || '');
             const product_name = document.getElementById('req-prod-name')?.value.trim();
@@ -2279,6 +2346,11 @@
         // ================= ROUTING & AUTH ADMIN =================
         function handleRouteChange() {
             const hash = window.location.hash || '#customer';
+            if (IS_PREVIEW_MODE && hash.startsWith('#admin')) {
+                showToast('Panel admin dinonaktifkan pada mode pratinjau.', true);
+                window.location.hash = '#customer';
+                return;
+            }
             const custView = document.getElementById('view-customer');
             const adminView = document.getElementById('view-admin');
             const mobileBar = document.getElementById('mobile-bottom-cart-bar');
@@ -2296,29 +2368,35 @@
         }
 
         async function checkAdminAuthState() {
-            if (!sbClient) return;
-            const { data } = await sbClient.auth.getSession();
-            const user = data?.session?.user;
+            if (!sbClient || IS_PREVIEW_MODE) return;
+            const { data: sessionData, error: sessionError } = await sbClient.auth.getSession();
+            const user = !sessionError ? sessionData?.session?.user : null;
             const loginBox = document.getElementById('admin-login-box');
             const dashBox = document.getElementById('admin-dashboard-box');
+            let adminAllowed = false;
 
-            if (user && user.email) {
-                isAdminLoggedIn = true;
+            if (user) {
+                const { data: adminResult, error: adminError } = await sbClient.rpc('is_admin');
+                adminAllowed = !adminError && adminResult === true;
+            }
+
+            isAdminLoggedIn = adminAllowed;
+            if (adminAllowed) {
                 if (loginBox) loginBox.classList.add('hidden');
                 if (dashBox) {
                     dashBox.classList.remove('hidden');
                     dashBox.classList.add('grid');
                 }
                 const emailLabel = document.getElementById('admin-logged-email');
-                if (emailLabel) emailLabel.textContent = user.email;
+                if (emailLabel) emailLabel.textContent = user.email || 'Admin';
                 await syncFromCloud(false);
             } else {
-                isAdminLoggedIn = false;
                 if (loginBox) loginBox.classList.remove('hidden');
                 if (dashBox) {
                     dashBox.classList.add('hidden');
                     dashBox.classList.remove('grid');
                 }
+                if (user) showToast('Akun berhasil login, tetapi belum terdaftar sebagai admin toko.', true);
             }
         }
 
@@ -2519,28 +2597,33 @@
         }
 
         async function toggleOrderPaymentStatus(orderId, currentStatus) {
-            const nextStatus = currentStatus === 'Lunas' ? 'Belum Lunas' : 'Lunas';
-            const { error } = await sbClient.from('orders').update({ payment_status: nextStatus }).eq('id', orderId);
+            const { error } = await sbClient.rpc('admin_toggle_order_payment_status', {
+                p_order_id: String(orderId)
+            });
             if (error) {
-                showToast('Gagal mengubah status bayar.', true);
+                showToast('Gagal mengubah status bayar: ' + error.message, true);
                 return;
             }
-            showToast(`Status pembayaran diubah menjadi ${nextStatus}.`);
+            showToast('Status pembayaran berhasil diperbarui.');
             await syncAdminPrivateTables();
         }
 
         async function updateAdminOrderStatus(orderId, newStatus) {
             const ord = orders.find(o => String(o.id) === String(orderId));
             if (newStatus === 'Dibatalkan' && ord?.status !== 'Dibatalkan') {
-                const ok = confirm(`Batalkan pesanan #${ord?.order_code || orderId}? Stok produk, kuota voucher & poin pelanggan akan otomatis dikembalikan.`);
+                const ok = confirm(`Batalkan pesanan #${ord?.order_code || orderId}? Stok, kuota voucher, dan poin yang dipakai akan dikembalikan.`);
                 if (!ok) {
                     renderAdminOrders();
                     return;
                 }
             }
-            const { error } = await sbClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+            const { error } = await sbClient.rpc('admin_update_order_status', {
+                p_order_id: String(orderId),
+                p_status: newStatus
+            });
             if (error) {
                 showToast('Gagal memperbarui status pesanan: ' + error.message, true);
+                await syncAdminPrivateTables();
                 return;
             }
             showToast(`Status pesanan #${ord?.order_code || orderId} diperbarui: ${newStatus}`);
@@ -2548,7 +2631,7 @@
         }
 
         async function deleteOrderWithAuth(orderId, orderCode) {
-            const inputCode = prompt(`⚠️ HAPUS TRANSAKSI #${orderCode}\nStok produk di dalam transaksi ini akan otomatis dikembalikan ke katalog.\n\nMasukkan Kode Otorisasi Penghapusan:`);
+            const inputCode = prompt(`⚠️ HAPUS TRANSAKSI #${orderCode}\nStok dan kuota voucher transaksi akan dipulihkan bila belum pernah dibatalkan.\n\nMasukkan Kode Otorisasi Penghapusan:`);
             if (inputCode === null) return;
             if (!inputCode.trim()) {
                 showToast('Kode otorisasi wajib diisi.', true);
@@ -2556,18 +2639,18 @@
             }
             try {
                 const { error } = await sbClient.rpc('delete_order_with_restore', {
-                    p_order_id: orderId,
+                    p_order_id: String(orderId),
                     p_auth_code: inputCode.trim()
                 });
                 if (error) throw error;
-                showToast(`Transaksi #${orderCode} dihapus & stok produk dikembalikan!`);
+                showToast(`Transaksi #${orderCode} dihapus.`);
                 await syncFromCloud(false);
             } catch (err) {
                 showToast(err.message || 'Kode otorisasi salah atau gagal menghapus transaksi.', true);
             }
         }
 
-        // ================= CRUD PRODUK ADMIN =================
+                // ================= CRUD PRODUK ADMIN =================
         function renderAdminProducts() {
             const listEl = document.getElementById('admin-products-list');
             const countEl = document.getElementById('admin-prod-count');
@@ -3260,6 +3343,7 @@
         }
 
         async function saveStoreSettings() {
+            if (blockPreviewWrite('Penyimpanan pengaturan toko')) return;
             const logoUrlInput = document.getElementById('set-store-logo-url').value.trim();
             const logoFileInput = document.getElementById('set-store-logo-file').files[0];
             let logo_url = storeSettings.logo_url || '';
@@ -3276,15 +3360,16 @@
             }
 
             const payload = {
-                ...storeSettings,
                 store_name: document.getElementById('set-store-name').value.trim() || 'ArrahmahMart',
-                store_tagline: document.getElementById('set-store-tagline').value.trim(),
-                admin_wa: normalizeIdPhone(document.getElementById('set-admin-wa').value),
-                store_address: document.getElementById('set-store-address').value.trim(),
+                tagline: document.getElementById('set-store-tagline').value.trim(),
+                wa_admin: normalizeIdPhone(document.getElementById('set-admin-wa').value),
                 logo_url,
                 delete_auth_code: deleteCodeInput,
-                bank_accounts: document.getElementById('set-bank-accounts').value.trim()
+                bank_accounts: document.getElementById('set-bank-accounts').value.trim(),
+                points_enabled: Boolean(document.getElementById('set-points-enabled')?.checked),
+                point_value_rupiah: Math.max(1, Number(document.getElementById('set-point-value')?.value || storeSettings.point_value_rupiah || 100))
             };
+
             const { error } = storeSettings.id
                 ? await sbClient.from('store_settings').update(payload).eq('id', storeSettings.id)
                 : await sbClient.from('store_settings').insert([payload]);
@@ -3293,13 +3378,14 @@
                 return;
             }
             document.getElementById('set-store-logo-file').value = '';
-            showToast('Profil, logo, kode otorisasi & rekening toko berhasil diperbarui!');
+            showToast('Pengaturan toko berhasil diperbarui!');
             await syncFromCloud(false);
         }
 
-        // ================= INISIALISASI APLIKASI =================
+                // ================= INISIALISASI APLIKASI =================
         window.addEventListener('hashchange', handleRouteChange);
         document.addEventListener('DOMContentLoaded', async () => {
+            if (IS_PREVIEW_MODE) document.getElementById('preview-mode-banner')?.classList.remove('hidden');
             restoreCartState();
             hydrateFromCache();
             updateCartUI();
