@@ -317,19 +317,12 @@
                 logo_url = logoUrlInput;
             }
 
-            const deleteCodeInput = document.getElementById('set-delete-auth-code').value.trim();
-            if (!deleteCodeInput) {
-                showToast('Kode otorisasi hapus transaksi tidak boleh kosong.', true);
-                return;
-            }
-
             const payload = {
                 store_name: document.getElementById('set-store-name').value.trim() || 'ArrahmahMart',
                 tagline: document.getElementById('set-store-tagline').value.trim(),
                 wa_admin: normalizeIdPhone(document.getElementById('set-admin-wa').value),
                 store_address: document.getElementById('set-store-address').value.trim(),
                 logo_url,
-                delete_auth_code: deleteCodeInput,
                 bank_accounts: document.getElementById('set-bank-accounts').value.trim(),
                 points_enabled: Boolean(document.getElementById('set-points-enabled')?.checked),
                 point_value_rupiah: Math.max(1, Number(document.getElementById('set-point-value')?.value || storeSettings.point_value_rupiah || 100))
