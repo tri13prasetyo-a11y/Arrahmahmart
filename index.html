@@ -339,7 +339,7 @@
                                     <label class="font-semibold text-slate-600 block mb-1">Nama Produk *</label>
                                     <input type="text" id="new-p-name" placeholder="Contoh: Beras Ramos 5kg" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                                 </div>
-                                <div>
+                                <div data-permission="finance.read">
                                     <label class="font-semibold text-slate-600 block mb-1">Harga Modal / HPP (Rp)</label>
                                     <input type="number" min="0" id="new-p-hpp" placeholder="0" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                                 </div>
@@ -424,7 +424,7 @@
                         </div>
 
                         <!-- PENGATURAN POIN (BERBASIS PRODUK + NILAI TUKAR PER 1 POIN) -->
-                        <div id="promo-sec-points" class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-2xs space-y-3">
+                        <div id="promo-sec-points" data-permission="settings.manage" class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-2xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h4 class="font-extrabold text-sm text-amber-900">🪙 Aturan Poin Belanja Produk</h4>
