@@ -12,6 +12,7 @@ These files are reviewed drafts only. They have **not** been applied to the prod
 6. 06-staff-rbac-audit.sql — owner/manager/staff roles, MFA-gated database permissions, private authorization helpers and append-only audit metadata.
 7. 07-verified-customer-access.sql — revoke phone-number-only customer lookup and require a verified Auth phone session for profile/order history.
 8. 08-finance-column-protection.sql — remove direct staff access to HPP, net profit, finance snapshot and raw order item JSON; provide owner-only MFA RPCs.
+9. 09-final-policy-allowlist.sql — drop every pre-existing policy on the protected tables, then create one final explicit policy set. This must run last so legacy permissive policies cannot overlap.
 9. 09-final-policy-allowlist.sql — drop all overlapping legacy policies on application tables and install the final role-specific RLS allow-list.
 
 ## Required external setup
