@@ -124,27 +124,41 @@
             await syncFromCloud(false);
         }
 
-        function exportProductsExcel() {
-            if (!window.XLSX) return;
-            const rows = products.map(p => ({
-                Nama_Produk: p.name,
-                HPP: Number(p.hpp || 0),
-                Harga_Jual: Number(p.price || 0),
-                Harga_Promo: Number(p.promo_price || 0),
-                Stok: Number(p.stock || 0),
-                Poin: Number(p.points || 0),
-                Varian: p.variants || '',
-                Harga_Grosir: p.tier_prices || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Produk');
-            XLSX.writeFile(wb, 'Produk_ArrahmahMart.xlsx');
+        async function exportProductsExcel() {
+            try {
+                await ensureXlsxLibrary();
+                const XLSX = window.XLSX;
+                const rows = products.map(p => ({
+                    Nama_Produk: p.name,
+                    HPP: Number(p.hpp || 0),
+                    Harga_Jual: Number(p.price || 0),
+                    Harga_Promo: Number(p.promo_price || 0),
+                    Stok: Number(p.stock || 0),
+                    Poin: Number(p.points || 0),
+                    Varian: p.variants || '',
+                    Harga_Grosir: p.tier_prices || ''
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Produk');
+                XLSX.writeFile(wb, 'Produk_ArrahmahMart.xlsx');
+            } catch (error) {
+                showToast('Fitur Excel belum dapat dimuat. Periksa koneksi internet.', true);
+                console.error('XLSX load error:', error);
+            }
         }
 
-        function importProductsExcel(e) {
+        async function importProductsExcel(e) {
             const file = e.target.files?.[0];
-            if (!file || !window.XLSX) return;
+            if (!file) return;
+            try {
+                await ensureXlsxLibrary();
+            } catch (error) {
+                showToast('Fitur Excel belum dapat dimuat. Periksa koneksi internet.', true);
+                console.error('XLSX load error:', error);
+                return;
+            }
+            const XLSX = window.XLSX;
             const reader = new FileReader();
             reader.onload = async ev => {
                 try {
