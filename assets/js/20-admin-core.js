@@ -3,16 +3,145 @@
  * Keep this as a classic script until the gradual ES-module migration.
  */
 // ================= ROUTING & AUTH ADMIN =================
+        async function enterPreviewAdminDemo() {
+            if (!IS_PREVIEW_MODE) return;
+
+            const custView = document.getElementById('view-customer');
+            const adminView = document.getElementById('view-admin');
+            const loginBox = document.getElementById('admin-login-box');
+            const dashBox = document.getElementById('admin-dashboard-box');
+            const mobileBar = document.getElementById('mobile-bottom-cart-bar');
+
+            if (custView) custView.classList.add('hidden');
+            if (adminView) adminView.classList.remove('hidden');
+            if (mobileBar) mobileBar.classList.add('hidden');
+            if (loginBox) loginBox.classList.add('hidden');
+            if (dashBox) {
+                dashBox.classList.remove('hidden');
+                dashBox.classList.add('grid');
+            }
+
+            isAdminLoggedIn = false;
+
+            let banner = document.getElementById('admin-preview-demo-banner');
+            if (!banner && adminView) {
+                banner = document.createElement('div');
+                banner.id = 'admin-preview-demo-banner';
+                banner.className = 'mb-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2';
+                banner.innerHTML = '<div><strong>Mode demo admin — data contoh</strong><p class="mt-0.5">Dashboard ini hanya untuk memeriksa tampilan. Tidak membaca data pelanggan/pesanan pribadi dan semua penyimpanan dinonaktifkan.</p></div><button type="button" onclick="window.location.hash=\'#customer\'" class="rounded-xl bg-white px-3 py-2 font-bold text-sky-800 border border-sky-200">Kembali ke toko</button>';
+                adminView.insertBefore(banner, adminView.firstChild);
+            }
+
+            // Load only public catalogue views. Do not set isAdminLoggedIn to true:
+            // that would allow the preview to query private production tables.
+            await syncFromCloud(false);
+
+            const sampleProducts = products.filter(p => Number(p.stock || 0) > 0).slice(0, 4);
+            products = products.map(p => ({ ...p, hpp: 0 }));
+            vouchers = vouchers.map(v => ({
+                ...v,
+                discount_type: v.discount_type || 'nominal',
+                discount_value: Number(v.discount_value ?? v.discount_amount ?? 0),
+                quota: v.quota ?? v.max_uses ?? null,
+                is_active: v.is_active !== false
+            }));
+            tebusMurahList = tebusMurahList.map(tm => ({
+                ...tm,
+                max_qty: Number(tm.max_qty || 1),
+                allow_multiple: tm.allow_multiple !== false,
+                is_active: tm.is_active !== false
+            }));
+
+            if (sampleProducts.length >= 2) {
+                const first = sampleProducts[0];
+                const second = sampleProducts[1];
+                bundles = [{
+                    id: 'DEMO-BUNDLE-01',
+                    name: 'Paket Hemat Contoh',
+                    theme: 'Paket Bundling',
+                    bundle_price: Math.round((Number(first.price || 0) + Number(second.price || 0)) * 0.9),
+                    original_price: Number(first.price || 0) + Number(second.price || 0),
+                    image_url: first.image_url || '',
+                    is_active: true,
+                    items: [
+                        { product_id: first.id, name: first.name, price: Number(first.price || 0), qty: 1, points: Number(first.points || 0) },
+                        { product_id: second.id, name: second.name, price: Number(second.price || 0), qty: 1, points: Number(second.points || 0) }
+                    ]
+                }];
+            }
+
+            const demoProduct = sampleProducts[0] || products[0] || { id: 0, name: 'Produk Contoh', price: 10000, hpp: 0, points: 0 };
+            const today = new Date().toISOString();
+            orders = [
+                {
+                    id: 'DEMO-ORDER-001',
+                    order_code: 'DEMO-001',
+                    customer_name: 'Pelanggan Contoh',
+                    customer_phone: '6280000000001',
+                    customer_address: 'Alamat contoh — data simulasi',
+                    items_summary: `${demoProduct.name} (2x)`,
+                    items_json: [{ type: 'product', productId: demoProduct.id, name: demoProduct.name, price: Number(demoProduct.price || 0), qty: 2 }],
+                    subtotal: Number(demoProduct.price || 0) * 2,
+                    total_amount: Number(demoProduct.price || 0) * 2,
+                    payment_status: 'Lunas',
+                    status: 'Selesai',
+                    points_earned: Number(demoProduct.points || 0) * 2,
+                    created_at: today
+                },
+                {
+                    id: 'DEMO-ORDER-002',
+                    order_code: 'DEMO-002',
+                    customer_name: 'Pelanggan Simulasi',
+                    customer_phone: '6280000000002',
+                    customer_address: 'Alamat contoh — data simulasi',
+                    items_summary: `${demoProduct.name} (1x)`,
+                    items_json: [{ type: 'product', productId: demoProduct.id, name: demoProduct.name, price: Number(demoProduct.price || 0), qty: 1 }],
+                    subtotal: Number(demoProduct.price || 0),
+                    total_amount: Number(demoProduct.price || 0),
+                    payment_status: 'Belum Lunas',
+                    status: 'Menunggu Konfirmasi',
+                    points_earned: Number(demoProduct.points || 0),
+                    created_at: today
+                }
+            ];
+            customersList = [
+                { phone: '6280000000001', name: 'Pelanggan Contoh', address: 'Alamat contoh', points: 120, total_spend: 150000 },
+                { phone: '6280000000002', name: 'Pelanggan Simulasi', address: 'Alamat contoh', points: 45, total_spend: 65000 }
+            ];
+            productRequests = [
+                { id: 'DEMO-REQUEST-001', product_name: 'Produk request contoh', customer_name: 'Pelanggan Contoh', customer_phone: '6280000000001', status: 'Menunggu', created_at: today }
+            ];
+
+            if (typeof window.Chart === 'undefined') {
+                try { await ensureChartLibrary(); }
+                catch (error) { console.warn('Grafik demo tidak dimuat:', error); }
+            }
+
+            renderOverviewDashboard();
+            renderAdminOrders();
+            renderAdminProducts();
+            renderAdminPromos();
+            renderAdminCustomers();
+            renderAdminRequests();
+            renderAdminReports();
+            showToast('Mode demo admin aktif. Data tidak disimpan.');
+        }
+
         function handleRouteChange() {
             const hash = window.location.hash || '#customer';
-            if (IS_PREVIEW_MODE && hash.startsWith('#admin')) {
-                showToast('Panel admin dinonaktifkan pada mode pratinjau.', true);
-                window.location.hash = '#customer';
-                return;
-            }
             const custView = document.getElementById('view-customer');
             const adminView = document.getElementById('view-admin');
             const mobileBar = document.getElementById('mobile-bottom-cart-bar');
+
+            if (IS_PREVIEW_MODE && hash === '#admin-preview') {
+                enterPreviewAdminDemo();
+                return;
+            }
+            if (IS_PREVIEW_MODE && hash.startsWith('#admin')) {
+                showToast('Panel admin produksi hanya tersedia pada website utama. Gunakan tautan demo admin untuk memeriksa tampilannya.', true);
+                window.location.hash = '#customer';
+                return;
+            }
 
             if (hash.startsWith('#admin')) {
                 if (custView) custView.classList.add('hidden');
@@ -20,6 +149,7 @@
                 if (mobileBar) mobileBar.classList.add('hidden');
                 checkAdminAuthState();
             } else {
+                document.body.classList.remove('preview-admin-demo');
                 if (custView) custView.classList.remove('hidden');
                 if (adminView) adminView.classList.add('hidden');
                 if (mobileBar) mobileBar.classList.remove('hidden');
