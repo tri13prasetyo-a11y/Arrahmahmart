@@ -176,23 +176,29 @@
             `).join('');
         }
 
-        function exportReportsExcel() {
-            if (!window.XLSX) return;
-            const rows = getFilteredReportOrders().map(o => ({
-                Kode_Order: o.order_code || o.id,
-                Tanggal: o.created_at ? new Date(o.created_at).toLocaleString('id-ID') : '',
-                Pelanggan: o.customer_name,
-                No_WA: o.customer_phone,
-                Pesanan: o.items_summary,
-                Total_Bayar: Number(o.total_amount || 0),
-                Metode_Bayar: o.payment_method,
-                Status_Bayar: o.payment_status || 'Belum Lunas',
-                Status_Order: o.status
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
-            XLSX.writeFile(wb, 'Laporan_ArrahmahMart.xlsx');
+        async function exportReportsExcel() {
+            try {
+                await ensureXlsxLibrary();
+                const XLSX = window.XLSX;
+                const rows = getFilteredReportOrders().map(o => ({
+                    Kode_Order: o.order_code || o.id,
+                    Tanggal: o.created_at ? new Date(o.created_at).toLocaleString('id-ID') : '',
+                    Pelanggan: o.customer_name,
+                    No_WA: o.customer_phone,
+                    Pesanan: o.items_summary,
+                    Total_Bayar: Number(o.total_amount || 0),
+                    Metode_Bayar: o.payment_method,
+                    Status_Bayar: o.payment_status || 'Belum Lunas',
+                    Status_Order: o.status
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
+                XLSX.writeFile(wb, 'Laporan_ArrahmahMart.xlsx');
+            } catch (error) {
+                showToast('Fitur Excel belum dapat dimuat. Periksa koneksi internet.', true);
+                console.error('XLSX report export error:', error);
+            }
         }
 
         async function saveStoreSettings() {
