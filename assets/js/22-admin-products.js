@@ -69,6 +69,7 @@
         }
 
         async function saveProductSupabase() {
+            if (blockPreviewWrite('Penyimpanan produk')) return;
             const editId = document.getElementById('edit-product-id').value;
             const name = document.getElementById('new-p-name').value.trim();
             const hpp = Math.max(0, Number(document.getElementById('new-p-hpp').value || 0));
@@ -114,6 +115,7 @@
         }
 
         async function deleteProductSupabase(productId) {
+            if (blockPreviewWrite('Penghapusan produk')) return;
             if (!confirm('Hapus produk ini secara permanen?')) return;
             const { error } = await sbClient.from('products').delete().eq('id', productId);
             if (error) {
@@ -149,6 +151,7 @@
         }
 
         async function importProductsExcel(e) {
+            if (blockPreviewWrite('Impor produk dari Excel')) return;
             const file = e.target.files?.[0];
             if (!file) return;
             try {
