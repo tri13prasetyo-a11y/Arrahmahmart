@@ -128,3 +128,43 @@ async function deactivateStaffMember(userId, displayName) {
         showToast(error.message || 'Gagal menonaktifkan akun staf.', true);
     }
 }
+
+
+async function completeStaffInvitation() {
+    const password = document.getElementById('staff-invite-password')?.value || '';
+    const confirmPassword = document.getElementById('staff-invite-password-confirm')?.value || '';
+
+    if (password.length < 12) {
+        showToast('Password minimal 12 karakter.', true);
+        return;
+    }
+    if (password !== confirmPassword) {
+        showToast('Konfirmasi password tidak sama.', true);
+        return;
+    }
+
+    const button = document.getElementById('staff-invite-complete-btn');
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Mengaktifkan akun...';
+    }
+
+    try {
+        const { error } = await sbClient.auth.updateUser({ password });
+        if (error) throw error;
+
+        // Remove the one-time invitation marker from the address bar.
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('Password berhasil dibuat. Akun staf sedang diverifikasi.');
+        await checkAdminAuthState();
+    } catch (error) {
+        console.error('Staff invitation completion error:', error);
+        showToast(error.message || 'Gagal mengaktifkan akun. Minta owner mengirim ulang undangan.', true);
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = 'Aktifkan akun';
+        }
+    }
+}
+
