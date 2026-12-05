@@ -426,9 +426,6 @@
                 document.getElementById('set-store-address').value = storeSettings.store_address || '';
                 const isBase64Logo = String(storeSettings.logo_url || '').startsWith('data:image');
                 document.getElementById('set-store-logo-url').value = isBase64Logo ? '' : (storeSettings.logo_url || '');
-                if (isAdminLoggedIn) {
-                    document.getElementById('set-delete-auth-code').value = storeSettings.delete_auth_code || '123456';
-                }
                 document.getElementById('set-bank-accounts').value = storeSettings.bank_accounts || '';
                 const enabledEl = document.getElementById('set-points-enabled');
                 if (enabledEl) enabledEl.checked = pointsEnabled;
