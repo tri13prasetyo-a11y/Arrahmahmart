@@ -821,7 +821,7 @@ DROP TRIGGER IF EXISTS audit_admin_users_changes ON public.admin_users;
 CREATE TRIGGER audit_admin_users_changes AFTER INSERT OR UPDATE OR DELETE ON public.admin_users
 FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
 
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.admin_audit_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.admin_audit_logs FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.admin_audit_logs TO authenticated;
 
 COMMIT;
