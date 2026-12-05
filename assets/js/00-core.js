@@ -1,0 +1,360 @@
+/* Core configuration, shared state, utilities, pricing helpers and cloud synchronization.
+ * Loaded in order by index.html. Shared globals live in 00-core.js.
+ * Keep this as a classic script until the gradual ES-module migration.
+ */
+// ================= KONFIGURASI SUPABASE =================
+        const SUPABASE_URL = 'https://oeoskmyvumfwihbrmfkx.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
+        const PRODUCTION_HOSTS = ['arrahmahmart.vercel.app', 'arrahmahmart-tri-c499.vercel.app', 'arrahmahmart-git-main-tri-c499.vercel.app'];
+        const IS_PREVIEW_MODE = !PRODUCTION_HOSTS.includes(window.location.hostname);
+        const previewReadOnlyFetch = async (input, init = {}) => {
+            const method = String(init.method || input?.method || 'GET').toUpperCase();
+            if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return fetch(input, init);
+            return new Response(JSON.stringify({ message: 'Mode pratinjau hanya mengizinkan pembacaan data.' }), {
+                status: 403,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        };
+        const sbClient = window.supabase ? window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY,
+            IS_PREVIEW_MODE ? {
+                global: { fetch: previewReadOnlyFetch },
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            } : undefined
+        ) : null;
+
+        // ================= STATE GLOBAL =================
+        const CATALOG_CACHE_KEY = 'am_catalog_cache_v3';
+        const CART_STORAGE_KEY = 'am_cart_state_v3';
+        const CUSTOMER_PHONE_KEY = 'am_customer_phone_v3';
+
+        let products = [];
+        let vouchers = [];
+        let bundles = [];
+        let tebusMurahList = [];
+        let orders = [];
+        let customersList = [];
+        let productRequests = [];
+        let storeSettings = {
+            id: null,
+            store_name: 'ArrahmahMart',
+            store_tagline: 'belanja anda sedekah anda',
+            admin_wa: '6281234567890',
+            store_address: 'Surabaya, Jawa Timur',
+            logo_url: '',
+            bank_accounts: '',
+            points_enabled: true,
+            point_value_rupiah: 100,
+            delete_auth_code: ''
+        };
+
+        let cart = [];
+        let appliedVoucher = null;
+        let customerCategoryFilter = 'all';
+        let verifiedCustomerPhone = '';
+        let currentCustomerPoints = 0;
+        let customerPrivateOrders = [];
+        let isAdminLoggedIn = false;
+        let bundleDraftItems = [];
+        let salesChartInstance = null;
+        let sessionTransferBytes = 0;
+
+        // ================= UTILITAS UMUM =================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function normalizeIdPhone(raw) {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+            else if (digits.startsWith('8')) digits = '62' + digits;
+            return digits;
+        }
+
+        function normalizeStoreSettings(row) {
+            const value = { ...(row || {}) };
+            if (value.tagline !== undefined) value.store_tagline = value.tagline;
+            if (value.wa_admin !== undefined) value.admin_wa = value.wa_admin;
+            return value;
+        }
+
+        function blockPreviewWrite(action) {
+            if (!IS_PREVIEW_MODE) return false;
+            showToast(`${action || 'Aksi ini'} dinonaktifkan pada mode pratinjau.`, true);
+            return true;
+        }
+
+        function showToast(msg, isError = false) {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-msg');
+            if (!box || !msgEl) return;
+            msgEl.textContent = msg;
+            msgEl.className = `${isError ? 'bg-rose-600' : 'bg-slate-900/95'} text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-white/10`;
+            box.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-2');
+            }, 3000);
+        }
+
+        function trackTransferBytes(data) {
+            try {
+                sessionTransferBytes += new Blob([JSON.stringify(data)]).size;
+                const badge = document.getElementById('quota-usage-badge');
+                if (badge) badge.textContent = `${(sessionTransferBytes / 1024).toFixed(1)} KB`;
+            } catch (e) {}
+        }
+
+        function saveCartState() {
+            try {
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ cart, appliedVoucher }));
+            } catch (e) {}
+        }
+
+        function restoreCartState() {
+            try {
+                const raw = localStorage.getItem(CART_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.cart)) cart = parsed.cart;
+                if (parsed.appliedVoucher) appliedVoucher = parsed.appliedVoucher;
+            } catch (e) {}
+        }
+
+        // ================= HELPER POIN & HARGA PROMO =================
+        function getBundlePoints(bundle) {
+            const items = Array.isArray(bundle?.items) ? bundle.items : [];
+            return items.reduce((sum, it) => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const unitPts = Number(prod?.points ?? it.points ?? 0);
+                return sum + (unitPts * Number(it.qty || 1));
+            }, 0);
+        }
+
+        function getBundleNormalTotal(bundle) {
+            const items = Array.isArray(bundle?.items) ? bundle.items : [];
+            return items.reduce((sum, it) => {
+                const prod = products.find(p => String(p.id) === String(it.product_id));
+                const unitPrice = prod ? Number(prod.price || 0) : Number(it.price || 0);
+                return sum + (unitPrice * Number(it.qty || 1));
+            }, 0);
+        }
+
+        function getTebusPoints(tebusItem) {
+            const prod = products.find(p => String(p.id) === String(tebusItem?.product_id));
+            return Number(prod?.points || 0);
+        }
+
+        function refreshCartItemsFromCatalog() {
+            if (!products.length || !cart.length) return;
+            for (let i = cart.length - 1; i >= 0; i--) {
+                const c = cart[i];
+                if (c.type === 'product') {
+                    const prod = products.find(p => String(p.id) === String(c.productId));
+                    if (prod) {
+                        c.price = getUnitPriceForProduct(prod, c.qty);
+                        c.points = Number(prod.points || 0);
+                    }
+                } else if (c.type === 'bundle') {
+                    const b = bundles.find(x => String(x.id) === String(c.bundleId));
+                    if (b) {
+                        c.price = Number(b.bundle_price || 0);
+                        c.points = getBundlePoints(b);
+                    }
+                } else if (c.type === 'tebus') {
+                    const tm = tebusMurahList.find(x => String(x.id) === String(c.tebusId));
+                    if (tm) {
+                        c.price = Number(tm.tebus_price || 0);
+                        c.points = getTebusPoints(tm);
+                    }
+                }
+            }
+            syncTebusQuotaInCart(false);
+            saveCartState();
+        }
+
+        // ================= CACHE & SINKRONISASI CLOUD =================
+        function hydrateFromCache() {
+            try {
+                const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+                if (!raw) return;
+                const cached = JSON.parse(raw);
+                if (Array.isArray(cached.products)) products = cached.products;
+                if (Array.isArray(cached.vouchers)) vouchers = cached.vouchers;
+                if (Array.isArray(cached.bundles)) bundles = cached.bundles;
+                if (Array.isArray(cached.tebusMurahList)) tebusMurahList = cached.tebusMurahList;
+                if (cached.storeSettings && typeof cached.storeSettings === 'object') {
+                    const { delete_auth_code, ...safeSettings } = cached.storeSettings;
+                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...safeSettings });
+                }
+                refreshCartItemsFromCatalog();
+                applyStoreSettingsToUI();
+                renderCatalog();
+            } catch (e) {}
+        }
+
+        function saveCatalogToCache() {
+            try {
+                // Jangan pernah menyimpan delete_auth_code ke localStorage publik
+                const { delete_auth_code, ...publicSafeSettings } = storeSettings;
+                localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+                    products,
+                    vouchers,
+                    bundles,
+                    tebusMurahList,
+                    storeSettings: publicSafeSettings,
+                    savedAt: Date.now()
+                }));
+            } catch (e) {}
+        }
+
+        function applyStoreSettingsToUI() {
+            const titleEl = document.getElementById('store-title-display');
+            const tagEl = document.getElementById('store-tagline-display');
+            const logoContainer = document.getElementById('header-logo-container');
+            const footerName = document.getElementById('footer-store-name');
+            const footerAddr = document.getElementById('footer-store-address');
+
+            if (titleEl) titleEl.textContent = storeSettings.store_name || 'ArrahmahMart';
+            if (tagEl) tagEl.textContent = storeSettings.store_tagline || 'belanja anda sedekah anda';
+            if (logoContainer) {
+                if (storeSettings.logo_url) {
+                    logoContainer.innerHTML = `<img src="${escapeHtml(storeSettings.logo_url)}" alt="Logo Toko" class="w-full h-full object-contain">`;
+                } else {
+                    const initials = (storeSettings.store_name || 'AM').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'AM';
+                    logoContainer.innerHTML = `<span class="text-orange-600 font-extrabold text-xs text-center leading-tight">${escapeHtml(initials)}</span>`;
+                }
+            }
+            if (footerName) footerName.textContent = `${storeSettings.store_name || 'ArrahmahMart'} — ${storeSettings.store_tagline || 'Belanja Anda Sedekah Anda'}`;
+            if (footerAddr) footerAddr.textContent = storeSettings.store_address || 'Surabaya, Jawa Timur';
+
+            const pointsEnabled = storeSettings.points_enabled !== false;
+            const stripPointsBlock = document.getElementById('strip-points-block');
+            const stripPointsDivider = document.getElementById('strip-points-divider');
+            const modalPointsBox = document.getElementById('modal-points-box');
+            if (stripPointsBlock) {
+                stripPointsBlock.classList.toggle('hidden', !pointsEnabled);
+                stripPointsBlock.classList.toggle('flex', pointsEnabled);
+            }
+            if (stripPointsDivider) stripPointsDivider.classList.toggle('hidden', !pointsEnabled);
+            if (modalPointsBox) {
+                modalPointsBox.classList.toggle('hidden', !pointsEnabled);
+                modalPointsBox.classList.toggle('flex', pointsEnabled);
+            }
+            if (!pointsEnabled) {
+                const cb = document.getElementById('use-points-checkbox');
+                if (cb) cb.checked = false;
+            }
+
+            const paySelect = document.getElementById('order-payment');
+            if (paySelect) {
+                const currentVal = paySelect.value;
+                const banks = String(storeSettings.bank_accounts || '')
+                    .split('\n')
+                    .map(s => s.trim())
+                    .filter(Boolean);
+                let opts = `<option value="COD / Bayar di Tempat">COD / Bayar di Tempat</option>`;
+                banks.forEach(b => {
+                    opts += `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`;
+                });
+                paySelect.innerHTML = opts;
+                if ([...paySelect.options].some(o => o.value === currentVal)) {
+                    paySelect.value = currentVal;
+                }
+            }
+
+            const setStoreName = document.getElementById('set-store-name');
+            if (setStoreName) {
+                setStoreName.value = storeSettings.store_name || '';
+                document.getElementById('set-store-tagline').value = storeSettings.store_tagline || '';
+                document.getElementById('set-admin-wa').value = storeSettings.admin_wa || '';
+                document.getElementById('set-store-address').value = storeSettings.store_address || '';
+                const isBase64Logo = String(storeSettings.logo_url || '').startsWith('data:image');
+                document.getElementById('set-store-logo-url').value = isBase64Logo ? '' : (storeSettings.logo_url || '');
+                if (isAdminLoggedIn) {
+                    document.getElementById('set-delete-auth-code').value = storeSettings.delete_auth_code || '123456';
+                }
+                document.getElementById('set-bank-accounts').value = storeSettings.bank_accounts || '';
+                const enabledEl = document.getElementById('set-points-enabled');
+                if (enabledEl) enabledEl.checked = pointsEnabled;
+                document.getElementById('set-point-value').value = Number(storeSettings.point_value_rupiah ?? 10);
+            }
+        }
+
+        async function syncFromCloud(manual = false) {
+            if (!sbClient) return;
+            try {
+                const prodSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'products' : 'public_products';
+                const voucherSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'vouchers' : 'public_vouchers';
+                const bundleSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'bundles' : 'public_bundles';
+                const tebusSource = isAdminLoggedIn || IS_PREVIEW_MODE ? 'tebus_murah' : 'public_tebus_murah';
+                const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
+                const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
+                    sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
+                    sbClient.from(settingsSource).select('*').limit(1)
+                ]);
+
+                if (!prodRes.error && Array.isArray(prodRes.data)) {
+                    products = prodRes.data;
+                    trackTransferBytes(prodRes.data);
+                }
+                if (!vouchRes.error && Array.isArray(vouchRes.data)) vouchers = vouchRes.data;
+                if (!bundleRes.error && Array.isArray(bundleRes.data)) bundles = bundleRes.data;
+                if (!tebusRes.error && Array.isArray(tebusRes.data)) tebusMurahList = tebusRes.data;
+                if (!setRes.error && Array.isArray(setRes.data) && setRes.data[0]) {
+                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...setRes.data[0] });
+                }
+
+                refreshCartItemsFromCatalog();
+                applyStoreSettingsToUI();
+                saveCatalogToCache();
+                renderCatalog();
+                updateCartUI();
+
+                if (verifiedCustomerPhone) {
+                    await loadCustomerPrivateData();
+                }
+
+                if (isAdminLoggedIn) {
+                    await syncAdminPrivateTables();
+                }
+                if (manual) showToast('Data toko & poin berhasil diperbarui!');
+            } catch (err) {
+                console.error('Sync cloud error:', err);
+                if (manual) showToast('Gagal terhubung ke server, memakai data lokal.', true);
+            }
+        }
+
+        async function syncAdminPrivateTables() {
+            if (!sbClient || !isAdminLoggedIn) return;
+            try {
+                const [ordRes, custRes, reqRes] = await Promise.all([
+                    sbClient.from('orders').select('*').order('created_at', { ascending: false }),
+                    sbClient.from('customers').select('*').order('points', { ascending: false }),
+                    sbClient.from('product_requests').select('*').order('created_at', { ascending: false })
+                ]);
+                if (!ordRes.error && Array.isArray(ordRes.data)) orders = ordRes.data;
+                if (!custRes.error && Array.isArray(custRes.data)) customersList = custRes.data;
+                if (!reqRes.error && Array.isArray(reqRes.data)) productRequests = reqRes.data;
+
+                renderOverviewDashboard();
+                renderAdminOrders();
+                renderAdminProducts();
+                renderAdminPromos();
+                renderAdminCustomers();
+                renderAdminRequests();
+                renderAdminReports();
+            } catch (e) {
+                console.error('Sync admin tables error:', e);
+            }
+        }
