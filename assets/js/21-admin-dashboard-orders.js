@@ -145,6 +145,7 @@
         }
 
         async function toggleOrderPaymentStatus(orderId, currentStatus) {
+            if (blockPreviewWrite('Perubahan status pembayaran')) return;
             const { error } = await sbClient.rpc('admin_toggle_order_payment_status', {
                 p_order_id: String(orderId)
             });
@@ -157,6 +158,7 @@
         }
 
         async function updateAdminOrderStatus(orderId, newStatus) {
+            if (blockPreviewWrite('Perubahan status pesanan')) return;
             const ord = orders.find(o => String(o.id) === String(orderId));
             if (newStatus === 'Dibatalkan' && ord?.status !== 'Dibatalkan') {
                 const ok = confirm(`Batalkan pesanan #${ord?.order_code || orderId}? Stok, kuota voucher, dan poin yang dipakai akan dikembalikan.`);
@@ -179,6 +181,7 @@
         }
 
         async function deleteOrderWithAuth(orderId, orderCode) {
+            if (blockPreviewWrite('Penghapusan transaksi')) return;
             const inputCode = prompt(`⚠️ HAPUS TRANSAKSI #${orderCode}\nStok dan kuota voucher transaksi akan dipulihkan bila belum pernah dibatalkan.\n\nMasukkan Kode Otorisasi Penghapusan:`);
             if (inputCode === null) return;
             if (!inputCode.trim()) {
