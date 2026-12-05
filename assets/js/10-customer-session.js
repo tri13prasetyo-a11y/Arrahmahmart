@@ -31,7 +31,7 @@
             if (myOrdersLabel) myOrdersLabel.textContent = verifiedCustomerPhone || '-';
 
             if (usePtsCb) {
-                if (ptsNum <= 0) {
+                if (!verifiedCustomerPhone || ptsNum <= 0) {
                     usePtsCb.checked = false;
                     usePtsCb.disabled = true;
                 } else {
