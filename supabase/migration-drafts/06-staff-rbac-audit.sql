@@ -297,6 +297,9 @@ CREATE POLICY store_settings_owner_update ON public.store_settings
 
 -- Public display content can be read by customers. Only manager/owner can edit.
 DROP POLICY IF EXISTS headlines_admin_all ON public.headlines;
+DROP POLICY IF EXISTS headlines_admin_insert ON public.headlines;
+DROP POLICY IF EXISTS headlines_admin_update ON public.headlines;
+DROP POLICY IF EXISTS headlines_admin_delete ON public.headlines;
 DROP POLICY IF EXISTS headlines_public_read ON public.headlines;
 CREATE POLICY headlines_public_read ON public.headlines
   FOR SELECT TO anon USING (true);
@@ -363,7 +366,6 @@ CREATE POLICY vercel_quota_logs_owner_all ON public.vercel_quota_logs
 
 REVOKE ALL ON TABLE
   public.admin_users,
-  public.admin_audit_logs,
   public.products,
   public.bundles,
   public.tebus_murah,
@@ -402,8 +404,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.headlines, public.period_discounts, public.store_headlines
 TO authenticated;
 
--- Owner-only operational audit/quota access.
-GRANT SELECT ON TABLE public.admin_audit_logs, public.vercel_quota_logs TO authenticated;
+-- Owner-only quota access. Audit table is created and granted in section 6.
+GRANT SELECT ON TABLE public.vercel_quota_logs TO authenticated;
 
 -- Public invoker views require only allow-listed column SELECT on their base
 -- tables. These grants intentionally exclude HPP, admin PIN and delete codes.
@@ -725,13 +727,13 @@ BEGIN
   SELECT COALESCE(array_agg(key ORDER BY key), ARRAY[]::text[])
     INTO v_changed
     FROM (
-      SELECT key
-        FROM jsonb_object_keys(v_new) AS key
-       WHERE v_new -> key IS DISTINCT FROM v_old -> key
+      SELECT keys.key
+        FROM jsonb_object_keys(v_new) AS keys(key)
+       WHERE v_new -> keys.key IS DISTINCT FROM v_old -> keys.key
       UNION
-      SELECT key
-        FROM jsonb_object_keys(v_old) AS key
-       WHERE v_old -> key IS DISTINCT FROM v_new -> key
+      SELECT keys.key
+        FROM jsonb_object_keys(v_old) AS keys(key)
+       WHERE v_old -> keys.key IS DISTINCT FROM v_new -> keys.key
     ) changed;
 
   v_record_id := COALESCE(
