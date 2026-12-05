@@ -177,17 +177,19 @@
             if (!container) return;
 
             const activeVouchers = vouchers.filter(v => {
-                if (v.is_active === false) return false;
-                if (v.quota !== null && v.quota !== undefined && Number(v.used_count || 0) >= Number(v.quota)) return false;
+                if (v.is_active === false || !isOfferWithinDateRange(v)) return false;
+                const limit = v.quota ?? v.max_uses ?? v.max_usage;
+                if (limit !== null && limit !== undefined && Number(v.used_count || 0) >= Number(limit)) return false;
                 return true;
             });
 
             if (stripVal && stripSub) {
                 if (activeVouchers.length > 0) {
                     const topV = activeVouchers[0];
+                    const topDiscount = Number(topV.discount_value ?? topV.discount_amount ?? 0);
                     const labelVal = topV.discount_type === 'percent'
-                        ? `Diskon ${topV.discount_value}% (${topV.code})`
-                        : `Potongan Rp ${Number(topV.discount_value || 0).toLocaleString('id-ID')} (${topV.code})`;
+                        ? `Diskon ${topDiscount}% (${topV.code})`
+                        : `Potongan Rp ${topDiscount.toLocaleString('id-ID')} (${topV.code})`;
                     stripVal.textContent = labelVal;
                     stripSub.textContent = Number(topV.min_spend) > 0
                         ? `Min. belanja Rp ${Number(topV.min_spend).toLocaleString('id-ID')} • ${activeVouchers.length} voucher aktif`
@@ -217,9 +219,10 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                         ${activeVouchers.map(v => {
+                            const discountValue = Number(v.discount_value ?? v.discount_amount ?? 0);
                             const discText = v.discount_type === 'percent'
-                                ? `Diskon ${v.discount_value}%`
-                                : `Potongan Rp ${Number(v.discount_value || 0).toLocaleString('id-ID')}`;
+                                ? `Diskon ${discountValue}%`
+                                : `Potongan Rp ${discountValue.toLocaleString('id-ID')}`;
                             const minText = Number(v.min_spend) > 0
                                 ? `Min. belanja Rp ${Number(v.min_spend).toLocaleString('id-ID')}`
                                 : 'Tanpa minimal belanja';
@@ -249,7 +252,7 @@
                 return;
             }
             const activeBundles = bundles.filter(b => {
-                if (b.is_active === false || !Array.isArray(b.items) || b.items.length === 0 || Number(b.bundle_price || 0) <= 0) return false;
+                if (b.is_active === false || !isOfferWithinDateRange(b) || !Array.isArray(b.items) || b.items.length === 0 || Number(b.bundle_price || 0) <= 0) return false;
                 if (!searchVal) return true;
                 const itemNames = (b.items || []).map(it => it.name).join(' ').toLowerCase();
                 return (b.name || '').toLowerCase().includes(searchVal) || itemNames.includes(searchVal);
@@ -333,7 +336,7 @@
                 return;
             }
             const activeTebus = tebusMurahList.filter(tm => {
-                if (tm.is_active === false) return false;
+                if (tm.is_active === false || !isOfferWithinDateRange(tm)) return false;
                 if (!searchVal) return true;
                 return (tm.product_name || '').toLowerCase().includes(searchVal);
             });
