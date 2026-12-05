@@ -75,6 +75,21 @@ const loss = finance.getOrderFinancials({
 assert.equal(loss.profit, -5000);
 assert.ok(loss.marginPercent < 0, 'Losses must remain negative, never be clamped to zero.');
 
+const legacyTotals = finance.getOrderFinancials({
+  status: 'Selesai',
+  payment_status: 'Lunas',
+  subtotal: null,
+  total_amount: 0,
+  final_total: 45000,
+  voucher_discount: 5000,
+  points_discount: 0,
+  total_hpp: 25000,
+  finance_snapshot_version: 1
+});
+assert.equal(legacyTotals.netAmount, 45000);
+assert.equal(legacyTotals.recognizedGross, 50000);
+assert.equal(legacyTotals.recognizedDiscount, 5000);
+
 const summary = finance.summarizeOrders([paid, unpaid, cancelled]);
 assert.equal(summary.totalOrders, 3);
 assert.equal(summary.cancelledOrders, 1);
