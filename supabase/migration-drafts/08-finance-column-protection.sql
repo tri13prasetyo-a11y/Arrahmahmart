@@ -78,6 +78,26 @@ CREATE TRIGGER bundles_strip_private_costs
 BEFORE INSERT OR UPDATE OF items ON public.bundles
 FOR EACH ROW EXECUTE FUNCTION private.strip_bundle_private_costs();
 
+-- Store settings: phone-authenticated customers and staff receive only
+-- storefront-safe settings columns. Delete codes, admin PINs and private
+-- configuration columns are never selected by browser roles.
+REVOKE SELECT ON TABLE public.store_settings FROM authenticated;
+GRANT SELECT (
+  id, store_name, tagline, wa_admin, store_address, logo_url, bank_accounts,
+  points_enabled, point_value_rupiah, point_value, point_min_spend,
+  point_earn_amount, created_at
+) ON public.store_settings TO authenticated;
+
+REVOKE INSERT, UPDATE ON TABLE public.store_settings FROM authenticated;
+GRANT INSERT (
+  store_name, tagline, wa_admin, store_address, logo_url, bank_accounts,
+  points_enabled, point_value_rupiah
+) ON public.store_settings TO authenticated;
+GRANT UPDATE (
+  store_name, tagline, wa_admin, store_address, logo_url, bank_accounts,
+  points_enabled, point_value_rupiah
+) ON public.store_settings TO authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Orders: operational staff can read only order/customer/service fields.
 -- HPP, net profit, finance snapshot version and raw item JSON are not directly
