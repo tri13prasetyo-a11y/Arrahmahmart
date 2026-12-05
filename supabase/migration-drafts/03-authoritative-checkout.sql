@@ -178,7 +178,8 @@ BEGIN
     INTO v_points_enabled, v_point_value_rupiah
     FROM public.store_settings
    ORDER BY id
-   LIMIT 1;
+   LIMIT 1
+   FOR SHARE;
 
   IF NOT FOUND THEN
     v_points_enabled := true;
