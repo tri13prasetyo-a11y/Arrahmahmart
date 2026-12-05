@@ -25,6 +25,9 @@ assert.ok(rbac.includes('admin_users_select_self'), 'Staff identity rows must be
 assert.ok(rbac.includes('REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders'), 'Browser roles must not directly mutate orders.');
 assert.ok(rbac.includes('REVOKE INSERT, UPDATE, DELETE ON TABLE public.admin_users'), 'Browser roles must not directly mutate staff roles.');
 assert.ok(rbac.includes('admin_audit_logs') && rbac.includes('changed_fields'), 'Audit log must store metadata.');
+assert.ok(rbac.includes('p_permission <> ALL (ARRAY['), 'Unknown permission names must fail closed.');
+assert.ok(rbac.includes('SECURITY INVOKER') && rbac.includes('CREATE OR REPLACE FUNCTION public.is_admin()'), 'Admin membership checks should use caller RLS rather than a broad definer function.');
+assert.ok(rbac.indexOf('CREATE TABLE IF NOT EXISTS public.admin_audit_logs') < rbac.indexOf('REVOKE ALL ON TABLE public.admin_audit_logs'), 'Audit table privileges must be revoked only after the table is created.');
 assert.ok(!rbac.includes('to_jsonb(OLD)') || !rbac.includes('v_old, v_new'), 'Audit log must not persist raw before/after row values.');
 
 for (const fn of ['get_customer_info_by_phone(text)', 'get_customer_orders_by_phone(text)']) {
@@ -39,6 +42,7 @@ assert.ok(allowlist.includes('REVOKE ALL ON FUNCTION public.grant_order_points_s
 assert.ok(edge.includes('verifiedClaims.aal !== \'aal2\'') && edge.includes('actor?.role !== \'owner\''), 'Staff Edge Function must enforce owner and MFA.');
 assert.ok(edge.includes('auth.getUser(token)'), 'Staff Edge Function must validate the bearer JWT with Supabase Auth before reading its AAL claim.');
 assert.ok(edge.includes("['manager', 'staff'].includes(role)"), 'Routine staff edits must not promote accounts to owner.');
+assert.ok(edge.includes("if (target.role === 'owner')") && edge.includes('Owner accounts cannot be changed'), 'Routine staff management must not demote or deactivate owner accounts.');
 assert.ok(!edge.includes("['owner', 'manager', 'staff'].includes(role)"), 'Owner promotion must not be available through routine staff edits.');
 assert.ok(!edge.includes('.auth.mfa.getAuthenticatorAssuranceLevel('), 'Edge Function must not rely on absent browser session storage for MFA assurance.');
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service key must exist only in server Edge Function source.');
