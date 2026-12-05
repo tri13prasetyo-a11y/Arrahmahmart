@@ -13,3 +13,9 @@
 - Add a read-only synthetic-data admin demo route for visual QA without exposing private production data.
 - Add draft-only Supabase migrations for public-view/RLS hardening, order restoration, authoritative checkout and function grants.
 - Add performance and QA documentation; production database migrations remain unapplied.
+- Add a shared finance rules module for cash-basis omzet, trusted HPP, laba kotor and margin.
+- Exclude cancelled and unpaid orders from recognized omzet; show unpaid value separately as potential revenue.
+- Withhold profit and margin for paid legacy orders without a trusted HPP snapshot; preserve negative profit when HPP exceeds revenue.
+- Add Jakarta-timezone date grouping, an Excel workbook with summary and transaction sheets, and finance calculation regression tests in CI.
+- Add a finance snapshot version to the authoritative checkout migration and prevent payment status changes on cancelled orders.
+- Add a reviewed draft for the critical headlines RLS finding and revoke legacy UUID overloads in the RPC allow-list draft.
