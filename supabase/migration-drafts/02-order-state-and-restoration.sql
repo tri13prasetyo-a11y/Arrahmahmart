@@ -385,6 +385,10 @@ BEGIN
     RAISE EXCEPTION 'Pesanan tidak ditemukan';
   END IF;
 
+  IF v_order.status = 'Dibatalkan' THEN
+    RAISE EXCEPTION 'Pesanan yang dibatalkan tidak dapat mengubah status pembayaran';
+  END IF;
+
   v_next := CASE
     WHEN v_order.payment_status = 'Lunas' THEN 'Belum Lunas'
     ELSE 'Lunas'
