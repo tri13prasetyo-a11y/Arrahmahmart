@@ -45,8 +45,7 @@
             logo_url: '',
             bank_accounts: '',
             points_enabled: true,
-            point_value_rupiah: 100,
-            delete_auth_code: ''
+            point_value_rupiah: 100
         };
 
         let cart = [];
@@ -56,7 +55,50 @@
         let currentCustomerPoints = 0;
         let customerPrivateOrders = [];
         let isAdminLoggedIn = false;
+        let currentStaffProfile = null;
+        let currentStaffRole = null;
+        let currentStaffPermissions = new Set();
+        let currentAdminAal = 'aal1';
         let bundleDraftItems = [];
+
+        const STAFF_ROLE_PERMISSIONS = {
+            owner: [
+                'catalog.read', 'products.write', 'products.delete',
+                'promotions.write', 'promotions.delete',
+                'orders.read', 'orders.update', 'orders.delete',
+                'customers.read', 'customers.update', 'points.adjust',
+                'requests.manage', 'content.manage', 'reports.read',
+                'finance.read', 'settings.manage', 'staff.manage',
+                'audit.read', 'quota.manage'
+            ],
+            manager: [
+                'catalog.read', 'products.write', 'products.delete',
+                'promotions.write', 'promotions.delete',
+                'orders.read', 'orders.update', 'customers.read',
+                'requests.manage', 'content.manage'
+            ],
+            staff: [
+                'catalog.read', 'products.write', 'promotions.write',
+                'requests.manage'
+            ]
+        };
+
+        const STAFF_MFA_PERMISSIONS = new Set([
+            'products.write', 'products.delete',
+            'promotions.write', 'promotions.delete',
+            'orders.read', 'orders.update', 'orders.delete',
+            'customers.read', 'customers.update', 'points.adjust',
+            'requests.manage', 'content.manage',
+            'reports.read', 'finance.read', 'settings.manage',
+            'staff.manage', 'audit.read', 'quota.manage'
+        ]);
+
+        function hasStaffPermission(permission) {
+            if (permission === 'security.read') return Boolean(isAdminLoggedIn);
+            if (!currentStaffPermissions.has(permission)) return false;
+            if (STAFF_MFA_PERMISSIONS.has(permission) && currentAdminAal !== 'aal2') return false;
+            return true;
+        }
         let salesChartInstance = null;
         let sessionTransferBytes = 0;
         let cloudSyncPromise = null;
@@ -403,17 +445,22 @@
 
             cloudSyncPromise = (async () => {
                 try {
-                    const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
-                    const voucherSource = isAdminLoggedIn ? 'vouchers' : 'public_vouchers';
-                    const bundleSource = isAdminLoggedIn ? 'bundles' : 'public_bundles';
-                    const tebusSource = isAdminLoggedIn ? 'tebus_murah' : 'public_tebus_murah';
-                    const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
+                    const canReadCatalogue = isAdminLoggedIn && hasStaffPermission('catalog.read');
+                    const canReadPrivateSettings = isAdminLoggedIn && hasStaffPermission('settings.manage');
+                    const prodSource = canReadCatalogue ? 'products' : 'public_products';
+                    const voucherSource = canReadCatalogue ? 'vouchers' : 'public_vouchers';
+                    const bundleSource = canReadCatalogue ? 'bundles' : 'public_bundles';
+                    const tebusSource = canReadCatalogue ? 'tebus_murah' : 'public_tebus_murah';
+                    const settingsSource = canReadPrivateSettings ? 'store_settings' : 'public_store_settings';
+                    const settingsColumns = canReadPrivateSettings
+                        ? 'id,store_name,tagline,wa_admin,store_address,logo_url,bank_accounts,points_enabled,point_value_rupiah,delete_auth_code'
+                        : '*';
                     const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
                         sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
                         sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
-                        sbClient.from(settingsSource).select('*').limit(1)
+                        sbClient.from(settingsSource).select(settingsColumns).limit(1)
                     ]);
 
                     const syncIssues = [prodRes, vouchRes, bundleRes, tebusRes, setRes].filter(result => result.error);
@@ -465,29 +512,45 @@
         async function syncAdminPrivateTables() {
             if (!sbClient || !isAdminLoggedIn) return;
             try {
-                const [ordRes, custRes, reqRes] = await Promise.all([
-                    sbClient.from('orders').select('*').order('created_at', { ascending: false }),
-                    sbClient.from('customers').select('*').order('points', { ascending: false }),
-                    sbClient.from('product_requests').select('*').order('created_at', { ascending: false })
-                ]);
-                if (!ordRes.error && Array.isArray(ordRes.data)) orders = ordRes.data;
-                if (!custRes.error && Array.isArray(custRes.data)) customersList = custRes.data;
-                if (!reqRes.error && Array.isArray(reqRes.data)) productRequests = reqRes.data;
+                const canReadOrders = hasStaffPermission('orders.read');
+                const canReadCustomers = hasStaffPermission('customers.read');
+                const canReadRequests = hasStaffPermission('requests.manage');
 
-                if (typeof window.Chart === 'undefined') {
+                const [ordRes, custRes, reqRes] = await Promise.all([
+                    canReadOrders
+                        ? sbClient.from('orders').select('*').order('created_at', { ascending: false })
+                        : Promise.resolve({ data: [], error: null }),
+                    canReadCustomers
+                        ? sbClient.from('customers').select('*').order('points', { ascending: false })
+                        : Promise.resolve({ data: [], error: null }),
+                    canReadRequests
+                        ? sbClient.from('product_requests').select('*').order('created_at', { ascending: false })
+                        : Promise.resolve({ data: [], error: null })
+                ]);
+
+                orders = !ordRes.error && Array.isArray(ordRes.data) ? ordRes.data : [];
+                customersList = !custRes.error && Array.isArray(custRes.data) ? custRes.data : [];
+                productRequests = !reqRes.error && Array.isArray(reqRes.data) ? reqRes.data : [];
+
+                if (hasStaffPermission('finance.read') && typeof window.Chart === 'undefined') {
                     try {
                         await ensureChartLibrary();
                     } catch (libraryError) {
                         console.warn('Grafik admin tidak dimuat:', libraryError);
                     }
                 }
-                renderOverviewDashboard();
-                renderAdminOrders();
-                renderAdminProducts();
-                renderAdminPromos();
-                renderAdminCustomers();
-                renderAdminRequests();
-                renderAdminReports();
+
+                if (hasStaffPermission('finance.read')) {
+                    renderOverviewDashboard();
+                    renderAdminReports();
+                }
+                if (hasStaffPermission('orders.read')) renderAdminOrders();
+                if (hasStaffPermission('catalog.read')) {
+                    renderAdminProducts();
+                    renderAdminPromos();
+                }
+                if (hasStaffPermission('customers.read')) renderAdminCustomers();
+                if (hasStaffPermission('requests.manage')) renderAdminRequests();
             } catch (e) {
                 console.error('Sync admin tables error:', e);
             }
