@@ -69,10 +69,12 @@
                 updateCustomerPointsBadge();
                 renderCustomerMyOrders();
             }
+            updateCustomerAccountLogoutButton();
             updateCartUI();
         }
 
         async function loadCustomerPrivateData() {
+            updateCustomerAccountLogoutButton();
             if (IS_PREVIEW_MODE || !sbClient || !verifiedCustomerPhone) {
                 currentCustomerPoints = 0;
                 customerPrivateOrders = [];
@@ -252,6 +254,7 @@
 
                 const previousPhone = verifiedCustomerPhone;
                 verifiedCustomerPhone = pendingCustomerPhoneOtp;
+                updateCustomerAccountLogoutButton();
                 pendingCustomerPhoneOtp = '';
                 const phoneInput = document.getElementById('order-phone');
                 if (phoneInput) phoneInput.value = verifiedCustomerPhone;
