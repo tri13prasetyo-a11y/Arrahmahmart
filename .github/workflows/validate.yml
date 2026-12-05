@@ -27,3 +27,9 @@ jobs:
         run: node scripts/test-finance.mjs
       - name: Test security contract
         run: node scripts/test-security-contract.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check staff management Edge Function
+        run: deno check --no-lock supabase/functions/manage-staff/index.ts
