@@ -78,7 +78,7 @@ assert.ok(staffManager.includes("functions.invoke('manage-staff'"), 'Staff chang
 assert.ok(rbacMigration.includes("private.has_staff_permission") && rbacMigration.includes("auth.jwt() ->> 'aal'"), 'Database RLS must enforce role permissions and AAL2.');
 assert.ok(rbacMigration.includes("admin_audit_logs") && rbacMigration.includes("changed_fields"), 'Admin mutations must have an audit trail without storing before/after values.');
 assert.ok(customerSecurityMigration.includes("phone_confirmed_at IS NOT NULL"), 'Customer history RPCs must require a confirmed phone.');
-assert.ok(staffEdgeFunction.includes("currentLevel !== 'aal2'") && staffEdgeFunction.includes("role !== 'owner'"), 'Staff management Edge Function must require owner and MFA.');
+assert.ok(staffEdgeFunction.includes("verifiedClaims.aal !== 'aal2'") && staffEdgeFunction.includes("role !== 'owner'"), 'Staff management Edge Function must require owner and MFA.');
 assert.ok(!allClientJs.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service-role credentials must never appear in browser modules.');
 assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
 
