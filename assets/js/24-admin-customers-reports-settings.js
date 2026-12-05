@@ -130,13 +130,14 @@
             const end = document.getElementById('report-date-end')?.value || '';
             const payFilter = document.getElementById('report-payment-filter')?.value || 'all';
             const statusFilter = document.getElementById('report-status-filter')?.value || 'all';
+            const finance = window.ArrahmahFinance;
 
-            return orders.filter(o => {
-                const day = String(o.created_at || '').slice(0, 10);
-                if (start && day < start) return false;
-                if (end && day > end) return false;
-                if (payFilter !== 'all' && (o.payment_status || 'Belum Lunas') !== payFilter) return false;
-                if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+            return orders.filter(order => {
+                const day = finance ? finance.getOrderDateKey(order) : String(order.created_at || order.iso_date || '').slice(0, 10);
+                if (start && (!day || day < start)) return false;
+                if (end && (!day || day > end)) return false;
+                if (payFilter !== 'all' && (order.payment_status || 'Belum Lunas') !== payFilter) return false;
+                if (statusFilter !== 'all' && order.status !== statusFilter) return false;
                 return true;
             });
         }
@@ -147,56 +148,160 @@
             const listEl = document.getElementById('admin-reports-list');
             if (!sumEl || !listEl) return;
 
-            const totalAll = filtered.reduce((s, o) => s + Number(o.total_amount || 0), 0);
-            const totalLunas = filtered.filter(o => o.payment_status === 'Lunas').reduce((s, o) => s + Number(o.total_amount || 0), 0);
-            const totalBelum = filtered.filter(o => o.payment_status !== 'Lunas').reduce((s, o) => s + Number(o.total_amount || 0), 0);
+            const finance = window.ArrahmahFinance;
+            if (!finance) {
+                sumEl.innerHTML = '<p class="col-span-full text-rose-600">Modul perhitungan keuangan belum dimuat. Muat ulang panel admin.</p>';
+                return;
+            }
 
-            sumEl.innerHTML = `
-                <div class="bg-white p-3.5 rounded-2xl border border-slate-100"><p class="text-slate-500">Total Transaksi Filter</p><p class="font-extrabold text-sm text-slate-800 mt-1">Rp ${totalAll.toLocaleString('id-ID')}</p></div>
-                <div class="bg-white p-3.5 rounded-2xl border border-emerald-100"><p class="text-emerald-700">Sudah Lunas</p><p class="font-extrabold text-sm text-emerald-700 mt-1">Rp ${totalLunas.toLocaleString('id-ID')}</p></div>
-                <div class="bg-white p-3.5 rounded-2xl border border-amber-100"><p class="text-amber-700">Belum Lunas</p><p class="font-extrabold text-sm text-amber-700 mt-1">Rp ${totalBelum.toLocaleString('id-ID')}</p></div>
-            `;
+            const summary = finance.summarizeOrders(filtered);
+            const rupiah = value => `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+            const hppText = summary.hpp === null
+                ? 'Belum lengkap'
+                : rupiah(summary.hpp);
+            const profitText = summary.grossProfit === null
+                ? 'Belum dapat dihitung'
+                : rupiah(summary.grossProfit);
+            const marginText = summary.marginPercent === null
+                ? (summary.paidOrders > 0 ? 'Belum dapat dihitung' : '—')
+                : `${summary.marginPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
 
-            listEl.innerHTML = filtered.map(o => `
-                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <p class="font-extrabold text-slate-800">#${escapeHtml(String(o.order_code || o.id))} — ${escapeHtml(o.customer_name)}</p>
-                        <p class="text-[10px] text-slate-500">${o.created_at ? new Date(o.created_at).toLocaleDateString('id-ID') : ''} • ${escapeHtml(o.status)}</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-extrabold text-orange-600">Rp ${Number(o.total_amount || 0).toLocaleString('id-ID')}</span>
-                        <button type="button" onclick="toggleOrderPaymentStatus('${escapeHtml(String(o.id))}', '${escapeHtml(o.payment_status || 'Belum Lunas')}')" class="px-2.5 py-1 rounded-lg font-bold text-[11px] ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                            ${escapeHtml(o.payment_status || 'Belum Lunas')}
-                        </button>
-                        <button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(o.id))}', '${escapeHtml(String(o.order_code || o.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
-                            🗑️ Hapus
-                        </button>
-                    </div>
+            const cards = [
+                { title: 'Omzet kotor (lunas)', value: rupiah(summary.grossRevenue), tone: 'slate' },
+                { title: 'Diskon & poin (lunas)', value: rupiah(summary.discounts), tone: 'amber' },
+                { title: 'Omzet bersih (lunas)', value: rupiah(summary.netRevenue), tone: 'emerald' },
+                { title: 'HPP terverifikasi', value: hppText, tone: 'amber' },
+                { title: 'Laba kotor', value: profitText, tone: 'sky' },
+                { title: 'Margin laba', value: marginText, tone: 'indigo' },
+                { title: 'Belum lunas (potensi)', value: rupiah(summary.potentialRevenue), tone: 'slate' },
+                { title: 'Lunas / aktif / batal', value: `${summary.paidOrders} / ${summary.activeOrders} / ${summary.cancelledOrders}`, tone: 'slate' }
+            ];
+            const tones = {
+                slate: 'border-slate-100 text-slate-800',
+                amber: 'border-amber-100 text-amber-800',
+                emerald: 'border-emerald-100 text-emerald-800',
+                sky: 'border-sky-100 text-sky-800',
+                indigo: 'border-indigo-100 text-indigo-800'
+            };
+
+            sumEl.className = 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5';
+            sumEl.innerHTML = cards.map(card => `
+                <div class="bg-white p-3.5 rounded-2xl border ${tones[card.tone]} shadow-2xs min-w-0">
+                    <p class="text-[10px] text-slate-500 font-semibold">${card.title}</p>
+                    <p class="font-extrabold text-sm mt-1 break-words">${card.value}</p>
                 </div>
             `).join('');
+
+            const warning = summary.missingHppOrders > 0
+                ? `<div class="col-span-full bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900">Laba dan margin belum ditampilkan karena ${summary.missingHppOrders} transaksi lunas belum memiliki snapshot HPP tepercaya. Jangan memakai HPP produk saat ini untuk menebak biaya transaksi lama.</div>`
+                : '';
+            const noPaid = summary.paidOrders === 0
+                ? '<div class="col-span-full bg-sky-50 border border-sky-200 rounded-xl p-3 text-[11px] text-sky-900">Belum ada pesanan lunas pada filter ini. Pesanan belum lunas dan dibatalkan tidak dihitung sebagai omzet atau laba.</div>'
+                : '';
+
+            const rows = filtered.map(order => {
+                const metrics = finance.getOrderFinancials(order);
+                const orderAmount = rupiah(order.total_amount ?? order.final_total ?? 0);
+                const profit = metrics.profit === null ? '—' : rupiah(metrics.profit);
+                const margin = metrics.marginPercent === null
+                    ? '—'
+                    : `${metrics.marginPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+                const paymentDisabled = metrics.cancelled ? 'disabled' : '';
+                const paymentClass = metrics.cancelled
+                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : (order.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800');
+
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-2">
+                        <div class="flex flex-wrap justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-slate-800 break-words">#${escapeHtml(String(order.order_code || order.id))} — ${escapeHtml(order.customer_name || 'Pelanggan')}</p>
+                                <p class="text-[10px] text-slate-500">${escapeHtml(finance.formatDateTime(order.created_at || order.iso_date))} • ${escapeHtml(order.status || '-')}</p>
+                            </div>
+                            <span class="font-extrabold text-orange-600">${orderAmount}</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                            <div class="bg-slate-50 rounded-lg p-2"><p class="text-slate-500">Omzet diakui</p><p class="font-bold text-slate-800">${rupiah(metrics.recognizedRevenue)}</p></div>
+                            <div class="bg-slate-50 rounded-lg p-2"><p class="text-slate-500">HPP snapshot</p><p class="font-bold text-slate-800">${metrics.hpp === null ? '—' : rupiah(metrics.hpp)}</p></div>
+                            <div class="bg-slate-50 rounded-lg p-2"><p class="text-slate-500">Laba kotor</p><p class="font-bold text-slate-800">${profit}</p></div>
+                            <div class="bg-slate-50 rounded-lg p-2"><p class="text-slate-500">Margin</p><p class="font-bold text-slate-800">${margin}</p></div>
+                        </div>
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <p class="text-[10px] ${metrics.hasTrustedHpp ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(metrics.financeStatus)}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" ${paymentDisabled} onclick="toggleOrderPaymentStatus('${escapeHtml(String(order.id))}', '${escapeHtml(order.payment_status || 'Belum Lunas')}')" class="px-2.5 py-1 rounded-lg font-bold text-[11px] ${paymentClass}">
+                                    ${escapeHtml(order.payment_status || 'Belum Lunas')}
+                                </button>
+                                <button type="button" onclick="deleteOrderWithAuth('${escapeHtml(String(order.id))}', '${escapeHtml(String(order.order_code || order.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                                    🗑️ Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.innerHTML = warning + noPaid + (rows || '<div class="bg-white border border-slate-200 rounded-2xl p-5 text-center text-xs text-slate-400">Tidak ada transaksi pada filter ini.</div>');
         }
 
         async function exportReportsExcel() {
             try {
                 await ensureXlsxLibrary();
                 const XLSX = window.XLSX;
-                const rows = getFilteredReportOrders().map(o => ({
-                    Kode_Order: o.order_code || o.id,
-                    Tanggal: o.created_at ? new Date(o.created_at).toLocaleString('id-ID') : '',
-                    Pelanggan: o.customer_name,
-                    No_WA: o.customer_phone,
-                    Pesanan: o.items_summary,
-                    Total_Bayar: Number(o.total_amount || 0),
-                    Metode_Bayar: o.payment_method,
-                    Status_Bayar: o.payment_status || 'Belum Lunas',
-                    Status_Order: o.status
-                }));
-                const ws = XLSX.utils.json_to_sheet(rows);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
-                XLSX.writeFile(wb, 'Laporan_ArrahmahMart.xlsx');
+                const finance = window.ArrahmahFinance;
+                if (!finance) throw new Error('Modul keuangan belum dimuat.');
+
+                const filtered = getFilteredReportOrders();
+                const summary = finance.summarizeOrders(filtered);
+                const rupiah = value => Number(value || 0);
+                const summaryRows = [
+                    ['LAPORAN KEUANGAN ARRAHMAHMART'],
+                    ['Basis pengakuan', 'Cash basis: lunas dan tidak dibatalkan'],
+                    ['Jumlah transaksi pada filter', summary.totalOrders],
+                    ['Pesanan lunas', summary.paidOrders],
+                    ['Pesanan belum lunas', summary.unpaidOrders],
+                    ['Pesanan dibatalkan', summary.cancelledOrders],
+                    ['Omzet kotor (subtotal lunas)', summary.grossRevenue],
+                    ['Diskon dan penukaran poin', summary.discounts],
+                    ['Omzet bersih (total pembayaran lunas)', summary.netRevenue],
+                    ['HPP terverifikasi', summary.hpp === null ? 'BELUM LENGKAP' : summary.hpp],
+                    ['Laba kotor', summary.grossProfit === null ? 'BELUM DAPAT DIHITUNG' : summary.grossProfit],
+                    ['Margin laba (%)', summary.marginPercent === null ? 'BELUM DAPAT DIHITUNG' : Number(summary.marginPercent.toFixed(2))],
+                    ['Potensi pesanan belum lunas (bukan omzet)', summary.potentialRevenue],
+                    ['Transaksi lunas tanpa snapshot HPP', summary.missingHppOrders],
+                    ['Tanggal ekspor', new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })]
+                ];
+
+                const detailRows = filtered.map(order => {
+                    const metrics = finance.getOrderFinancials(order);
+                    return {
+                        Kode_Order: order.order_code || order.id,
+                        Tanggal_WIB: finance.formatDateTime(order.created_at || order.iso_date),
+                        Pelanggan: order.customer_name || '',
+                        No_WA: order.customer_phone || '',
+                        Pesanan: order.items_summary || '',
+                        Status_Order: order.status || '',
+                        Status_Bayar: order.payment_status || 'Belum Lunas',
+                        Nilai_Pesanan: rupiah(order.total_amount ?? order.final_total ?? 0),
+                        Omzet_Kotor_Diakui: metrics.recognizedGross,
+                        Diskon_Diakui: metrics.recognizedDiscount,
+                        Omzet_Bersih_Diakui: metrics.recognizedRevenue,
+                        HPP_Terverifikasi: metrics.hpp === null ? '' : metrics.hpp,
+                        Laba_Kotor: metrics.profit === null ? '' : metrics.profit,
+                        Margin_Laba_Persen: metrics.marginPercent === null ? '' : Number(metrics.marginPercent.toFixed(2)),
+                        Potensi_Belum_Lunas: metrics.potentialRevenue,
+                        Status_Data_Keuangan: metrics.financeStatus
+                    };
+                });
+
+                const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
+                const detailSheet = XLSX.utils.json_to_sheet(detailRows);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, summarySheet, 'Ringkasan Keuangan');
+                XLSX.utils.book_append_sheet(workbook, detailSheet, 'Rincian Transaksi');
+                XLSX.writeFile(workbook, 'Laporan_Keuangan_ArrahmahMart.xlsx');
             } catch (error) {
-                showToast('Fitur Excel belum dapat dimuat. Periksa koneksi internet.', true);
+                showToast('Gagal mengekspor laporan keuangan: ' + (error.message || 'Periksa koneksi internet.'), true);
                 console.error('XLSX report export error:', error);
             }
         }
