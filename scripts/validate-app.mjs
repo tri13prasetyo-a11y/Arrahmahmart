@@ -28,8 +28,22 @@ for (const file of [...expectedScripts, 'assets/css/app.css']) {
 }
 
 const core = fs.readFileSync('assets/js/00-core.js', 'utf8');
-assert.ok(core.includes('IS_PREVIEW_MODE'), 'Preview safety mode must remain in core configuration.');
-assert.ok(core.includes('SUPABASE_PUBLISHABLE_KEY'), 'The browser app must use a publishable key.');
-assert.ok(!core.includes('service_role') && !core.includes('SUPABASE_SERVICE_ROLE_KEY'), 'A service-role key must never appear in browser code.');
+const catalog = fs.readFileSync('assets/js/11-customer-catalog.js', 'utf8');
+const cart = fs.readFileSync('assets/js/12-customer-cart.js', 'utf8');
+const css = fs.readFileSync('assets/css/app.css', 'utf8');
+const allClientJs = expectedScripts.map((file) => fs.readFileSync(file, 'utf8')).join('\\n');
 
-console.log(`ArrahmahMart structure validated: ${actualScripts.length} ordered JS modules and shared CSS.`);
+assert.ok(core.includes('IS_PREVIEW_MODE'), 'Preview safety mode must remain in core configuration.');
+assert.ok(core.includes('previewReadOnlyFetch'), 'Preview must block non-read HTTP requests.');
+assert.ok(core.includes('SUPABASE_PUBLISHABLE_KEY'), 'The browser app must use a publishable key.');
+assert.ok(core.includes('buildPublicCatalogCache'), 'Catalogue cache must use the public-safe allow-list.');
+assert.ok(core.includes('cloudSyncPromise'), 'Cloud refreshes must be coalesced.');
+assert.ok(!allClientJs.toLowerCase().includes('service_role'), 'A service-role key must never appear in browser code.');
+assert.ok(!html.includes('xlsx.full.min.js') && !html.includes('chart.umd.min.js'), 'Admin-only libraries must not load on every customer visit.');
+assert.ok(html.includes('oninput="debouncedRenderCatalog()"'), 'Customer search must use the debounced renderer.');
+assert.ok(html.includes('href="#admin-preview"'), 'Preview must expose the read-only admin demo route.');
+assert.ok(catalog.includes('PRODUCTS_PER_PAGE = 24'), 'Customer catalogue pagination must remain enabled.');
+assert.ok(cart.includes('am_pending_order_request_v1'), 'Checkout retries must retain an idempotency request ID.');
+assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
+
+console.log(`ArrahmahMart structure validated: ${actualScripts.length} ordered JS modules, shared CSS and preview/performance safeguards.`);
