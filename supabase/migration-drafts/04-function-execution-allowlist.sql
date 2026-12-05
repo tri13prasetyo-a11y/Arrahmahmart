@@ -12,6 +12,12 @@
 
 BEGIN;
 
+-- Revoke every legacy UUID overload as well. Leaving even one overload
+-- executable preserves a second, less-reviewed path to the same operation.
+REVOKE ALL ON FUNCTION public.admin_toggle_order_payment_status(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_update_order_status(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cancel_order_transaction(uuid) FROM PUBLIC, anon, authenticated;
+
 -- Remove public execution from legacy or unused privileged RPCs.
 REVOKE ALL ON FUNCTION public.admin_reset_all_points() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.create_order_transaction(uuid, text, text, text, text, text, jsonb, text, boolean) FROM PUBLIC, anon, authenticated;
