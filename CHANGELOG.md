@@ -19,3 +19,10 @@
 - Add Jakarta-timezone date grouping, an Excel workbook with summary and transaction sheets, and finance calculation regression tests in CI.
 - Add a finance snapshot version to the authoritative checkout migration and prevent payment status changes on cancelled orders.
 - Add a reviewed draft for the critical headlines RLS finding and revoke legacy UUID overloads in the RPC allow-list draft.
+- Replace phone-number-only customer identity with WhatsApp OTP backed by Supabase Phone Auth; profile/history RPCs require a verified session.
+- Add owner/manager/staff role permissions, MFA enrollment/challenge UI and an owner-only staff invitation/deactivation Edge Function.
+- Require AAL2 for sensitive database reads and writes; protect staff management and transaction deletion.
+- Add admin audit metadata triggers that store actor/action/record/changed fields without before/after PII.
+- Hide HPP, order finance snapshots and raw item JSON from operational staff through column-level grants and owner-only RPCs.
+- Remove the shared transaction-delete PIN in development; owner plus MFA is required.
+- Add security operations documentation and security-contract regression tests. Database migrations and Edge Function deployment remain pending.
