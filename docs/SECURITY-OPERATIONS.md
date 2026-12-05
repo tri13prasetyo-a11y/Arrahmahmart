@@ -30,7 +30,7 @@ Every privileged read or write listed above requires a verified TOTP MFA session
 
 - The existing admin account is migrated to the owner role.
 - New staff accounts are invited by email through the manage-staff Edge Function.
-- A staff member sets their own password from the invitation link.
+- A staff member sets their own password (minimum 12 characters) from the invitation link before admin access is granted.
 - No shared admin password is distributed.
 - The owner can assign manager/staff, or deactivate an account.
 - Deactivation sets admin_users.is_active=false; RLS and RPC permission checks deny the next database request even if the old JWT remains in the browser.
@@ -41,6 +41,7 @@ Every privileged read or write listed above requires a verified TOTP MFA session
 
 - Guest checkout remains available; it does not grant access to profile, points or order history.
 - Customer profile and order history require Supabase Phone Auth OTP.
+- Customers can explicitly sign out on shared devices; sign-out clears local customer points/history state.
 - The application requests WhatsApp OTP (channel: whatsapp) and verifies the token before accepting the Supabase Auth phone claim.
 - The verified phone is read from the Auth session; localStorage values are never accepted as proof of identity.
 - The public phone-parameter lookup RPCs are revoked in migration 07.
@@ -119,6 +120,7 @@ Apply the SQL drafts in this order only after backup and test-environment verifi
 6. 06-staff-rbac-audit.sql
 7. 07-verified-customer-access.sql
 8. 08-finance-column-protection.sql
+9. 09-final-policy-allowlist.sql
 
 Then deploy manage-staff, set its environment secrets, deploy the updated frontend, configure Auth Phone/WhatsApp and SMTP, enroll the owner MFA, and invite a test staff account.
 
