@@ -42,20 +42,13 @@
 
             const productSalesMap = {};
             paidOrders.forEach(order => {
-                if (Array.isArray(order.items_json) && order.items_json.length > 0) {
-                    order.items_json.forEach(item => {
-                        const qty = Number(item.qty || 1);
-                        const label = item.name || 'Produk';
-                        productSalesMap[label] = (productSalesMap[label] || 0) + qty;
-                    });
-                } else if (order.items_summary) {
-                    const matches = [...String(order.items_summary).matchAll(/(.+?)\\s*\\((\\d+)x\\)(?:,\\s*|$)/g)];
-                    matches.forEach(match => {
-                        const label = match[1].trim();
-                        const qty = Number(match[2] || 1);
-                        productSalesMap[label] = (productSalesMap[label] || 0) + qty;
-                    });
-                }
+                if (!order.items_summary) return;
+                const matches = [...String(order.items_summary).matchAll(/(.+?)\\s*\\((\\d+)x\\)(?:,\\s*|$)/g)];
+                matches.forEach(match => {
+                    const label = match[1].trim();
+                    const qty = Number(match[2] || 1);
+                    productSalesMap[label] = (productSalesMap[label] || 0) + qty;
+                });
             });
 
             const topList = document.getElementById('top-products-list');
