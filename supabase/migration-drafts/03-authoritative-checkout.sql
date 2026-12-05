@@ -271,8 +271,10 @@ BEGIN
        AND v_now > v_bundle.end_date::date THEN
       RAISE EXCEPTION 'Masa berlaku paket bundling sudah berakhir';
     END IF;
-    IF jsonb_typeof(COALESCE(v_bundle.items, '[]'::jsonb)) <> 'array'
-       OR jsonb_array_length(COALESCE(v_bundle.items, '[]'::jsonb)) = 0
+    IF COALESCE(jsonb_typeof(v_bundle.items), 'null') <> 'array' THEN
+      RAISE EXCEPTION 'Isi paket bundling belum valid';
+    END IF;
+    IF jsonb_array_length(COALESCE(v_bundle.items, '[]'::jsonb)) = 0
        OR COALESCE(v_bundle.bundle_price, 0) <= 0 THEN
       RAISE EXCEPTION 'Isi atau harga paket bundling belum valid';
     END IF;
