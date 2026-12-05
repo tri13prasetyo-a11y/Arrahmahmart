@@ -1,0 +1,43 @@
+name: Validate ArrahmahMart
+
+on:
+  push:
+    branches:
+      - main
+      - fix/arrahmahmart-stability
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate application structure
+        run: node scripts/validate-app.mjs
+      - name: Check JavaScript syntax
+        run: for file in assets/js/*.js; do node --check "$file"; done
+      - name: Test finance calculations
+        run: node scripts/test-finance.mjs
+      - name: Test security contract
+        run: node scripts/test-security-contract.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check staff management Edge Function
+        run: deno check --no-lock supabase/functions/manage-staff/index.ts
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PostgreSQL SQL parser
+        run: python -m pip install --disable-pip-version-check pglast
+      - name: Parse Supabase migration drafts
+        run: python scripts/validate-sql.py
