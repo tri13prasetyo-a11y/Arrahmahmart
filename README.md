@@ -21,6 +21,8 @@ Run:
 ```sh
 node scripts/validate-app.mjs
 for file in assets/js/*.js; do node --check "$file"; done
+node scripts/test-finance.mjs
+node scripts/test-security-contract.mjs
 ```
 
 No build framework is required for the current static application.
@@ -30,7 +32,7 @@ No build framework is required for the current static application.
 1. Never put a Supabase service-role or secret key in browser code. Only the publishable/anon key may be public.
 2. Keep production data intact. Never reset or seed production with test records.
 3. All database schema changes must be reviewed and stored as Supabase migrations before release.
-4. Keep customer access by WhatsApp number as the current product behavior. Do not silently introduce OTP or change the customer flow.
+4. Guest checkout remains available, but customer profile, points and order history require verified WhatsApp OTP. Never restore phone-number-only access.
 5. Do not merge to `main` or promote a production deployment until the release checklist is complete.
 
-See [Architecture](docs/ARCHITECTURE.md), [Development workflow](docs/DEVELOPMENT.md), [Performance](docs/PERFORMANCE.md), [Finance methodology](docs/FINANCE-METHODOLOGY.md), [QA matrix](docs/QA-MATRIX.md), [Database contract](docs/DATABASE-CONTRACT.md), [Transaction flow](docs/TRANSACTION-FLOW.md), [Known issues](docs/KNOWN-ISSUES.md), [Release checklist](docs/RELEASE-CHECKLIST.md) and [Security policy](SECURITY.md).
+See [Architecture](docs/ARCHITECTURE.md), [Security operations](docs/SECURITY-OPERATIONS.md), [Development workflow](docs/DEVELOPMENT.md), [Performance](docs/PERFORMANCE.md), [Finance methodology](docs/FINANCE-METHODOLOGY.md), [QA matrix](docs/QA-MATRIX.md), [Database contract](docs/DATABASE-CONTRACT.md), [Transaction flow](docs/TRANSACTION-FLOW.md), [Known issues](docs/KNOWN-ISSUES.md), [Release checklist](docs/RELEASE-CHECKLIST.md) and [Security policy](SECURITY.md).
