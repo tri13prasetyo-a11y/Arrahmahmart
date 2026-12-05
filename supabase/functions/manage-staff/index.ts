@@ -187,16 +187,10 @@ Deno.serve(async (req: Request) => {
         .maybeSingle()
       if (targetError || !target) return jsonResponse({ error: 'Staff account not found' }, 404, headers)
 
-      if (target.role === 'owner' && (action === 'deactivate' || body?.role !== 'owner')) {
-        const { count, error: countError } = await admin
-          .from('admin_users')
-          .select('user_id', { count: 'exact', head: true })
-          .eq('role', 'owner')
-          .eq('is_active', true)
-        if (countError) throw countError
-        if ((count ?? 0) <= 1) {
-          return jsonResponse({ error: 'The last active owner cannot be demoted or deactivated' }, 409, headers)
-        }
+      if (target.role === 'owner') {
+        return jsonResponse({
+          error: 'Owner accounts cannot be changed through routine staff management. Use the verified owner recovery procedure.'
+        }, 403, headers)
       }
 
       const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
