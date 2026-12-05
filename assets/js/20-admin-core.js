@@ -150,6 +150,20 @@
             const adminView = document.getElementById('view-admin');
             const mobileBar = document.getElementById('mobile-bottom-cart-bar');
 
+            const inviteSetup = new URLSearchParams(window.location.search).get('invite') === '1';
+            if (!IS_PREVIEW_MODE && inviteSetup) {
+                if (custView) custView.classList.add('hidden');
+                if (adminView) adminView.classList.remove('hidden');
+                if (mobileBar) mobileBar.classList.add('hidden');
+                ensureAdminModules()
+                    .then(() => checkAdminAuthState())
+                    .catch(error => {
+                        console.error('Staff invitation setup failed:', error);
+                        showToast('Halaman aktivasi akun belum dapat dimuat. Coba buka kembali tautan undangan.', true);
+                    });
+                return;
+            }
+
             if (IS_PREVIEW_MODE && hash === '#admin-preview') {
                 enterPreviewAdminDemo();
                 return;
