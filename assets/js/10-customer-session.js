@@ -46,8 +46,8 @@
             // can unlock private customer history and points.
             try {
                 localStorage.removeItem('am_customer_phone_v3');
-                if (!sbClient || IS_PREVIEW_MODE) throw new Error('Customer auth unavailable');
-                const { data: { user }, error } = await sbClient.auth.getUser();
+                if (!customerAuthClient || IS_PREVIEW_MODE) throw new Error('Customer auth unavailable');
+                const { data: { user }, error } = await customerAuthClient.auth.getUser();
                 if (error) throw error;
 
                 if (user?.phone && user.phone_confirmed_at) {
@@ -84,7 +84,7 @@
             }
 
             try {
-                const { data: { user }, error: userError } = await sbClient.auth.getUser();
+                const { data: { user }, error: userError } = await customerAuthClient.auth.getUser();
                 if (userError || !user?.phone_confirmed_at || normalizeIdPhone(user.phone) !== verifiedCustomerPhone) {
                     verifiedCustomerPhone = '';
                     currentCustomerPoints = 0;
@@ -95,8 +95,8 @@
                 }
 
                 const [ordersRes, infoRes] = await Promise.all([
-                    sbClient.rpc('get_my_customer_orders'),
-                    sbClient.rpc('get_my_customer_info')
+                    customerAuthClient.rpc('get_my_customer_orders'),
+                    customerAuthClient.rpc('get_my_customer_info')
                 ]);
 
                 if (ordersRes.error) throw ordersRes.error;
@@ -123,10 +123,10 @@
         }
 
         async function logoutCustomerSession() {
-            if (!verifiedCustomerPhone || !sbClient) return;
+            if (!verifiedCustomerPhone || !customerAuthClient) return;
             if (!confirm('Keluar dari akun pelanggan pada perangkat ini?')) return;
             try {
-                await sbClient.auth.signOut({ scope: 'local' });
+                await customerAuthClient.auth.signOut({ scope: 'local' });
             } catch (error) {
                 console.warn('Customer sign-out warning:', error);
             }
@@ -179,7 +179,7 @@
         }
 
         async function submitCustomerPhoneModal() {
-            if (IS_PREVIEW_MODE || !sbClient) {
+            if (IS_PREVIEW_MODE || !customerAuthClient) {
                 showToast('Verifikasi pelanggan tersedia pada aplikasi utama setelah OTP dikonfigurasi.', true);
                 return;
             }
@@ -200,7 +200,7 @@
             try {
                 // WhatsApp delivery is supported by Supabase Phone Auth with
                 // Twilio or Twilio Verify configured in Auth > Providers.
-                const { error } = await sbClient.auth.signInWithOtp({
+                const { error } = await customerAuthClient.auth.signInWithOtp({
                     phone: '+' + clean,
                     options: { channel: 'whatsapp' }
                 });
@@ -240,7 +240,7 @@
             }
 
             try {
-                const { data, error } = await sbClient.auth.verifyOtp({
+                const { data, error } = await customerAuthClient.auth.verifyOtp({
                     phone: '+' + pendingCustomerPhoneOtp,
                     token: code,
                     type: 'sms'
