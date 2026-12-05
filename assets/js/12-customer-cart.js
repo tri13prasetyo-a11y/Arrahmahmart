@@ -95,10 +95,6 @@
             }
             const existing = cart.find(c => c.type === 'bundle' && String(c.bundleId) === String(b.id));
 
-            if (!isOfferWithinDateRange(b)) {
-                showToast('Masa berlaku paket bundling ini sudah berakhir atau belum dimulai.', true);
-                return;
-            }
             for (const it of items) {
                 const prod = products.find(p => String(p.id) === String(it.product_id));
                 const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
