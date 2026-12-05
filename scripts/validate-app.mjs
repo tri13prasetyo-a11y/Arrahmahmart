@@ -33,6 +33,9 @@ for (const file of [...expectedScripts, ...lazyAdminModules, 'assets/css/app.css
 const core = fs.readFileSync('assets/js/00-core.js', 'utf8');
 const catalog = fs.readFileSync('assets/js/11-customer-catalog.js', 'utf8');
 const cart = fs.readFileSync('assets/js/12-customer-cart.js', 'utf8');
+const finance = fs.readFileSync('assets/js/25-admin-finance.js', 'utf8');
+const reports = fs.readFileSync('assets/js/24-admin-customers-reports-settings.js', 'utf8');
+const financeMigration = fs.readFileSync('supabase/migration-drafts/03-authoritative-checkout.sql', 'utf8');
 const css = fs.readFileSync('assets/css/app.css', 'utf8');
 const allClientJs = [...expectedScripts, ...lazyAdminModules].map((file) => fs.readFileSync(file, 'utf8')).join('\\n');
 
@@ -52,6 +55,13 @@ assert.ok(html.includes('oninput="debouncedRenderCatalog()"'), 'Customer search 
 assert.ok(html.includes('href="#admin-preview"'), 'Preview must expose the read-only admin demo route.');
 assert.ok(catalog.includes('PRODUCTS_PER_PAGE = 24'), 'Customer catalogue pagination must remain enabled.');
 assert.ok(cart.includes('am_pending_order_request_v1'), 'Checkout retries must retain an idempotency request ID.');
+assert.ok(finance.includes('finance_snapshot_version'), 'Finance calculations must require a versioned HPP snapshot.');
+assert.ok(finance.includes('status') && finance.includes('Dibatalkan'), 'Cancelled orders must be excluded from recognized revenue.');
+assert.ok(finance.includes('payment_status') && finance.includes('Lunas'), 'Only paid orders may count as recognized revenue.');
+assert.ok(reports.includes('Ringkasan Keuangan') && reports.includes('Rincian Transaksi'), 'Financial export must include summary and detail worksheets.');
+assert.ok(reports.includes('Margin laba'), 'Admin reports must show profit margin.');
+assert.ok(financeMigration.includes('ADD COLUMN IF NOT EXISTS finance_snapshot_version'), 'Checkout migration must mark trusted HPP snapshots.');
+assert.ok(financeMigration.includes('ROUND(v_total_hpp)'), 'Checkout migration must persist HPP at order time.');
 assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
 
 console.log(`ArrahmahMart structure validated: ${actualScripts.length} eager JS modules, ${lazyAdminModules.length} lazy admin modules, shared CSS and preview/performance safeguards.`);
