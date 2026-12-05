@@ -82,4 +82,7 @@ assert.ok(staffEdgeFunction.includes("currentLevel !== 'aal2'") && staffEdgeFunc
 assert.ok(!allClientJs.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service-role credentials must never appear in browser modules.');
 assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
 
+assert.ok(html.includes('admin-invite-password-panel'), 'Staff invitations must require a private first password.');
+assert.ok(customerSession.includes('logoutCustomerSession'), 'Customers must be able to sign out on shared devices.');
+assert.ok(staffManager.includes('completeStaffInvitation'), 'Staff invitation password setup must be implemented.');
 console.log(`ArrahmahMart structure validated: ${actualScripts.length} eager JS modules, ${lazyAdminModules.length} lazy admin modules, shared CSS and preview/performance safeguards.`);
