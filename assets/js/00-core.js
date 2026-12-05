@@ -209,7 +209,7 @@
             const safeBundles = bundles.map(({ total_hpp, admin_pin, ...item }) => ({
                 ...item,
                 image_url: safeCacheImage(item.image_url),
-                items: Array.isArray(item.items) ? item.items.map(({ hpp, cost, ...part }) => part) : []
+                items: Array.isArray(item.items) ? item.items.map(({ hpp, cost, total_hpp, admin_pin, ...part }) => part) : []
             }));
             const safeTebus = tebusMurahList.map(({ hpp, admin_pin, ...item }) => ({
                 ...item,
