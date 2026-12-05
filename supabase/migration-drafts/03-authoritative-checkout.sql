@@ -107,7 +107,10 @@ BEGIN
   END IF;
 
   v_cart := p_order->'items_json';
-  IF jsonb_typeof(v_cart) <> 'array' OR jsonb_array_length(v_cart) = 0 THEN
+  IF COALESCE(jsonb_typeof(v_cart), 'null') <> 'array' THEN
+    RAISE EXCEPTION 'Format keranjang belanja tidak valid';
+  END IF;
+  IF jsonb_array_length(v_cart) = 0 THEN
     RAISE EXCEPTION 'Keranjang belanja masih kosong';
   END IF;
 
