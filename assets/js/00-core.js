@@ -87,6 +87,32 @@
             return value;
         }
 
+        function isOfferWithinDateRange(offer, now = new Date()) {
+            if (!offer) return false;
+            const parseBoundary = (value, isEnd) => {
+                const raw = String(value || '').trim();
+                if (!raw) return null;
+                const dateOnly = /^\\d{4}-\\d{2}-\\d{2}$/.test(raw);
+                const parsed = new Date(dateOnly ? `${raw}T${isEnd ? '23:59:59.999' : '00:00:00'}` : raw);
+                return Number.isNaN(parsed.getTime()) ? null : parsed;
+            };
+            const start = parseBoundary(offer.start_date, false);
+            const end = parseBoundary(offer.end_date, true);
+            return (!start || now >= start) && (!end || now <= end);
+        }
+
+        function updateCloudStatusBanner(message = '') {
+            const banner = document.getElementById('cloud-status-banner');
+            if (!banner) return;
+            if (!message) {
+                banner.textContent = '';
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.textContent = message;
+            banner.classList.remove('hidden');
+        }
+
         function blockPreviewWrite(action) {
             if (!IS_PREVIEW_MODE) return false;
             showToast(`${action || 'Aksi ini'} dinonaktifkan pada mode pratinjau.`, true);
@@ -388,6 +414,11 @@
                         sbClient.from(settingsSource).select('*').limit(1)
                     ]);
 
+                    const syncIssues = [prodRes, vouchRes, bundleRes, tebusRes, setRes].filter(result => result.error);
+                    updateCloudStatusBanner(syncIssues.length
+                        ? 'Sebagian data toko belum berhasil diperbarui. Katalog terakhir yang tersimpan tetap ditampilkan; coba Muat Ulang beberapa saat lagi.'
+                        : '');
+
                     if (!prodRes.error && Array.isArray(prodRes.data)) {
                         products = prodRes.data;
                         trackTransferBytes(prodRes.data);
@@ -417,6 +448,7 @@
                     if (manual) showToast('Data toko & poin berhasil diperbarui!');
                 } catch (err) {
                     console.error('Sync cloud error:', err);
+                    updateCloudStatusBanner('Koneksi ke server sedang terganggu. Data katalog terakhir yang tersimpan tetap ditampilkan.');
                     if (manual) showToast('Gagal terhubung ke server, memakai data lokal.', true);
                 }
             })();
