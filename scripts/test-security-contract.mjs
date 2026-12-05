@@ -40,7 +40,7 @@ assert.ok(edge.includes('verifiedClaims.aal !== \'aal2\'') && edge.includes('act
 assert.ok(edge.includes('auth.getUser(token)'), 'Staff Edge Function must validate the bearer JWT with Supabase Auth before reading its AAL claim.');
 assert.ok(edge.includes("['manager', 'staff'].includes(role)"), 'Routine staff edits must not promote accounts to owner.');
 assert.ok(!edge.includes("['owner', 'manager', 'staff'].includes(role)"), 'Owner promotion must not be available through routine staff edits.');
-assert.ok(!edge.includes('getAuthenticatorAssuranceLevel()'), 'Edge Function must not rely on absent browser session storage for MFA assurance.');
+assert.ok(!edge.includes('.auth.mfa.getAuthenticatorAssuranceLevel('), 'Edge Function must not rely on absent browser session storage for MFA assurance.');
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service key must exist only in server Edge Function source.');
 assert.ok(!staffUi.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Staff browser UI must never contain a service key.');
 assert.ok(securityUi.includes('mfa.enroll') && securityUi.includes('mfa.verify'), 'TOTP enrollment and verification UI must exist.');
@@ -56,8 +56,8 @@ assert.ok(auditMigration.includes('Saldo poin pelanggan sudah terpakai'), 'Cance
 assert.ok(auditMigration.includes('Jumlah item pesanan tidak valid'), 'Cancellation must not guess stock quantities from malformed order snapshots.');
 assert.ok(customerMigration.includes('SECURITY INVOKER') && customerMigration.includes('private.get_my_customer_orders_impl'), 'Customer RPC wrappers must be invoker-only and delegate to private verified-session logic.');
 for (const sql of [rbacMigration, customerMigration, financeColumns, finalPolicies]) {
-  assert.equal((sql.match(/^AS \\$(?!\\$)$/gm) || []).length, 0, 'SQL function bodies must use valid paired dollar quotes.');
-  assert.equal((sql.match(/^\\$;$/gm) || []).length, 0, 'SQL function bodies must close with paired dollar quotes.');
+  assert.equal((sql.match(/^AS \$(?!\$)$/gm) || []).length, 0, 'SQL function bodies must use valid paired dollar quotes.');
+  assert.equal((sql.match(/^\$;$/gm) || []).length, 0, 'SQL function bodies must close with paired dollar quotes.');
 }
 
 console.log('Security contract passed: role matrix, AAL2 gates, customer OTP, protected staff Edge Function, audit metadata and RPC revocations.');
