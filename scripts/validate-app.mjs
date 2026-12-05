@@ -18,6 +18,8 @@ const lazyAdminModules = [
   'assets/js/23-admin-promotions.js',
   'assets/js/24-admin-customers-reports-settings.js',
   'assets/js/25-admin-finance.js',
+  'assets/js/26-admin-security.js',
+  'assets/js/27-admin-staff.js',
 ];
 
 assert.deepEqual(actualScripts, expectedScripts, 'Application scripts must be included in documented dependency order.');
@@ -62,6 +64,22 @@ assert.ok(reports.includes('Ringkasan Keuangan') && reports.includes('Rincian Tr
 assert.ok(reports.includes('Margin laba'), 'Admin reports must show profit margin.');
 assert.ok(financeMigration.includes('ADD COLUMN IF NOT EXISTS finance_snapshot_version'), 'Checkout migration must mark trusted HPP snapshots.');
 assert.ok(financeMigration.includes('ROUND(v_total_hpp)'), 'Checkout migration must persist HPP at order time.');
+const customerSession = fs.readFileSync('assets/js/10-customer-session.js', 'utf8');
+const staffManager = fs.readFileSync('assets/js/27-admin-staff.js', 'utf8');
+const securityModule = fs.readFileSync('assets/js/26-admin-security.js', 'utf8');
+const rbacMigration = fs.readFileSync('supabase/migration-drafts/06-staff-rbac-audit.sql', 'utf8');
+const customerSecurityMigration = fs.readFileSync('supabase/migration-drafts/07-verified-customer-access.sql', 'utf8');
+const staffEdgeFunction = fs.readFileSync('supabase/functions/manage-staff/index.ts', 'utf8');
+assert.ok(customerSession.includes("signInWithOtp") && customerSession.includes("verifyOtp"), 'Customer private data must require a real phone OTP session.');
+assert.ok(customerSession.includes("get_my_customer_orders") && customerSession.includes("get_my_customer_info"), 'Customer history must use verified-session RPCs, never phone parameters.');
+assert.ok(!customerSession.includes("localStorage.setItem(CUSTOMER_PHONE_KEY"), 'A phone number in localStorage must never be treated as identity proof.');
+assert.ok(securityModule.includes("mfa.enroll") && securityModule.includes("mfa.verify"), 'Admin TOTP MFA enrollment and verification must be present.');
+assert.ok(staffManager.includes("functions.invoke('manage-staff'"), 'Staff changes must go through the protected Edge Function.');
+assert.ok(rbacMigration.includes("private.has_staff_permission") && rbacMigration.includes("auth.jwt() ->> 'aal'"), 'Database RLS must enforce role permissions and AAL2.');
+assert.ok(rbacMigration.includes("admin_audit_logs") && rbacMigration.includes("changed_fields"), 'Admin mutations must have an audit trail without storing before/after values.');
+assert.ok(customerSecurityMigration.includes("phone_confirmed_at IS NOT NULL"), 'Customer history RPCs must require a confirmed phone.');
+assert.ok(staffEdgeFunction.includes("currentLevel !== 'aal2'") && staffEdgeFunction.includes("role !== 'owner'"), 'Staff management Edge Function must require owner and MFA.');
+assert.ok(!allClientJs.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service-role credentials must never appear in browser modules.');
 assert.ok(css.includes('.customer-product-card') && css.includes('.customer-hero-banner'), 'Customer visual system must remain in the shared stylesheet.');
 
 console.log(`ArrahmahMart structure validated: ${actualScripts.length} eager JS modules, ${lazyAdminModules.length} lazy admin modules, shared CSS and preview/performance safeguards.`);
