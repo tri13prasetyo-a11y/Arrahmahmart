@@ -41,20 +41,32 @@ window.ArrahmahFinance = (() => {
         const cancelled = isCancelled(order);
         const paid = isPaid(order);
         const recognized = paid && !cancelled;
-        const subtotal = amount(order.subtotal);
-        const netAmount = amount(order.total_amount ?? order.final_total ?? 0);
+        const totalAmountValue = Number(order.total_amount);
+        const finalTotalValue = Number(order.final_total);
+        const netAmount = amount(
+            Number.isFinite(totalAmountValue) && (totalAmountValue > 0 || !Number.isFinite(finalTotalValue))
+                ? totalAmountValue
+                : (order.final_total !== null && order.final_total !== undefined ? finalTotalValue : totalAmountValue)
+        );
         const componentDiscount = amount(order.voucher_discount) + amount(order.points_discount);
 
         let discount;
-        if (order.total_discount !== null && order.total_discount !== undefined) {
+        if (Number(order.total_discount) > 0) {
             discount = amount(order.total_discount);
         } else if (amount(order.discount_amount) > 0) {
             discount = amount(order.discount_amount);
         } else if (componentDiscount > 0) {
             discount = componentDiscount;
+        } else if (order.total_discount !== null && order.total_discount !== undefined) {
+            discount = amount(order.total_discount);
         } else {
-            discount = Math.max(0, subtotal - netAmount);
+            discount = 0;
         }
+
+        const subtotalValue = Number(order.subtotal);
+        const subtotal = Number.isFinite(subtotalValue) && (subtotalValue > 0 || netAmount === 0)
+            ? amount(subtotalValue)
+            : netAmount + discount;
 
         const hppValue = Number(order.total_hpp);
         const hasTrustedHpp = recognized
