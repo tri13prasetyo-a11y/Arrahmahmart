@@ -144,6 +144,10 @@ BEGIN
     );
   END IF;
 
+  IF COALESCE(v_order.assets_restored, false) THEN
+    RAISE EXCEPTION 'Aset pesanan ini sudah pernah dipulihkan. Audit status transaksi sebelum mengulang pembatalan.';
+  END IF;
+
   -- Existing completed orders have no reliable grant ledger yet. Do not guess
   -- whether historical points were granted; require a manual audit first.
   IF v_order.status = 'Selesai'
@@ -241,19 +245,27 @@ BEGIN
         ELSE 0
       END;
 
-  IF v_points_delta <> 0 AND NULLIF(v_order.customer_phone, '') IS NOT NULL THEN
-    v_alt := CASE
-      WHEN v_order.customer_phone LIKE '62%' THEN '0' || SUBSTRING(v_order.customer_phone FROM 3)
-      ELSE v_order.customer_phone
-    END;
+  v_normalized_phone := REGEXP_REPLACE(COALESCE(v_order.customer_phone, ''), '\D', '', 'g');
+  IF v_normalized_phone LIKE '0%' THEN
+    v_normalized_phone := '62' || SUBSTRING(v_normalized_phone FROM 2);
+  ELSIF v_normalized_phone LIKE '8%' THEN
+    v_normalized_phone := '62' || v_normalized_phone;
+  END IF;
+  v_alt := CASE
+    WHEN v_normalized_phone LIKE '62%' THEN '0' || SUBSTRING(v_normalized_phone FROM 3)
+    ELSE v_normalized_phone
+  END;
+
+  IF v_points_delta <> 0 AND NULLIF(v_normalized_phone, '') IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtext(v_normalized_phone));
 
     SELECT phone
       INTO v_customer_key
       FROM public.customers
      WHERE REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g')
-           IN (v_order.customer_phone, v_alt)
+           IN (v_normalized_phone, v_alt)
      ORDER BY CASE
-       WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g') = v_order.customer_phone THEN 0
+       WHEN REGEXP_REPLACE(COALESCE(phone, ''), '\D', '', 'g') = v_normalized_phone THEN 0
        ELSE 1
      END
      LIMIT 1
@@ -270,7 +282,7 @@ BEGIN
       INSERT INTO public.customers (name, phone, address, points)
       VALUES (
         COALESCE(NULLIF(v_order.customer_name, ''), 'Pelanggan'),
-        v_order.customer_phone,
+        v_normalized_phone,
         COALESCE(v_order.customer_address, ''),
         GREATEST(0, v_points_delta)
       );
