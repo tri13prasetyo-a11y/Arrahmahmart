@@ -25,3 +25,5 @@ jobs:
         run: for file in assets/js/*.js; do node --check "$file"; done
       - name: Test finance calculations
         run: node scripts/test-finance.mjs
+      - name: Test security contract
+        run: node scripts/test-security-contract.mjs
