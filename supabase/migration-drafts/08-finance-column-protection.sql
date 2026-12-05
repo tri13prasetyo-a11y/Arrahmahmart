@@ -4,6 +4,72 @@
 
 BEGIN;
 
+-- Existing production grants may include column-level privileges. REVOKE ALL
+-- ON TABLE does not remove those column grants, so remove them explicitly
+-- before restoring only the allow-listed access required by the storefront.
+REVOKE SELECT (id,name,hpp,price,discount,stock,points_earned,tiers,img,variants,promo_price,img_fit,img_height,created_at,image_url,points,tier_prices),
+       INSERT (id,name,hpp,price,discount,stock,points_earned,tiers,img,variants,promo_price,img_fit,img_height,created_at,image_url,points,tier_prices),
+       UPDATE (id,name,hpp,price,discount,stock,points_earned,tiers,img,variants,promo_price,img_fit,img_height,created_at,image_url,points,tier_prices)
+  ON TABLE public.products FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,name,p1,p2,p3,p4,p5,original_price,promo_price,img,start_date,end_date,created_at,theme,product_1_id,product_2_id,product_3_id,product_4_id,product_5_id,total_hpp,image_url,bundle_price,items,is_active,items_public),
+       INSERT (id,name,p1,p2,p3,p4,p5,original_price,promo_price,img,start_date,end_date,created_at,theme,product_1_id,product_2_id,product_3_id,product_4_id,product_5_id,total_hpp,image_url,bundle_price,items,is_active,items_public),
+       UPDATE (id,name,p1,p2,p3,p4,p5,original_price,promo_price,img,start_date,end_date,created_at,theme,product_1_id,product_2_id,product_3_id,product_4_id,product_5_id,total_hpp,image_url,bundle_price,items,is_active,items_public)
+  ON TABLE public.bundles FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,iso_date,display_date,name,phone,address,items,subtotal,total_hpp,total_discount,points_used,final_total,net_profit,points_earned,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,total_amount,payment_status,items_json,discount_amount,voucher_code,note,finance_snapshot_version),
+       INSERT (id,iso_date,display_date,name,phone,address,items,subtotal,total_hpp,total_discount,points_used,final_total,net_profit,points_earned,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,total_amount,payment_status,items_json,discount_amount,voucher_code,note,finance_snapshot_version),
+       UPDATE (id,iso_date,display_date,name,phone,address,items,subtotal,total_hpp,total_discount,points_used,final_total,net_profit,points_earned,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,total_amount,payment_status,items_json,discount_amount,voucher_code,note,finance_snapshot_version)
+  ON TABLE public.orders FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (phone,name,address,points,total_spend,created_at),
+       INSERT (phone,name,address,points,total_spend,created_at),
+       UPDATE (phone,name,address,points,total_spend,created_at)
+  ON TABLE public.customers FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,product_name,variant,grammage,needed_estimate,requester_name,requester_phone,status,created_at,customer_name,customer_phone,estimated_need,note),
+       INSERT (id,product_name,variant,grammage,needed_estimate,requester_name,requester_phone,status,created_at,customer_name,customer_phone,estimated_need,note),
+       UPDATE (id,product_name,variant,grammage,needed_estimate,requester_name,requester_phone,status,created_at,customer_name,customer_phone,estimated_need,note)
+  ON TABLE public.product_requests FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (user_id,created_at,role,is_active,display_name,created_by,updated_at),
+       INSERT (user_id,created_at,role,is_active,display_name,created_by,updated_at),
+       UPDATE (user_id,created_at,role,is_active,display_name,created_by,updated_at)
+  ON TABLE public.admin_users FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,quota_limit_gb,calibrated_used_gb,calibrated_at,cycle_reset_day,tracked_bytes,save_data_mode,updated_at),
+       INSERT (id,quota_limit_gb,calibrated_used_gb,calibrated_at,cycle_reset_day,tracked_bytes,save_data_mode,updated_at),
+       UPDATE (id,quota_limit_gb,calibrated_used_gb,calibrated_at,cycle_reset_day,tracked_bytes,save_data_mode,updated_at)
+  ON TABLE public.vercel_quota_logs FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,store_name,wa_admin,bank_accounts,admin_pin,point_value,auto_point_on_confirm,auto_point,logo_url,created_at,tagline,point_min_spend,point_earn_amount,point_value_rupiah,points_enabled,delete_auth_code,store_address),
+       INSERT (id,store_name,wa_admin,bank_accounts,admin_pin,point_value,auto_point_on_confirm,auto_point,logo_url,created_at,tagline,point_min_spend,point_earn_amount,point_value_rupiah,points_enabled,delete_auth_code,store_address),
+       UPDATE (id,store_name,wa_admin,bank_accounts,admin_pin,point_value,auto_point_on_confirm,auto_point,logo_url,created_at,tagline,point_min_spend,point_earn_amount,point_value_rupiah,points_enabled,delete_auth_code,store_address)
+  ON TABLE public.store_settings FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,name,normal_price,tebus_price,min_cart_amount,stock,img,start_date,end_date,created_at,product_id,product_name,min_spend,image_url,max_qty,allow_multiple,is_active),
+       INSERT (id,name,normal_price,tebus_price,min_cart_amount,stock,img,start_date,end_date,created_at,product_id,product_name,min_spend,image_url,max_qty,allow_multiple,is_active),
+       UPDATE (id,name,normal_price,tebus_price,min_cart_amount,stock,img,start_date,end_date,created_at,product_id,product_name,min_spend,image_url,max_qty,allow_multiple,is_active)
+  ON TABLE public.tebus_murah FROM PUBLIC, anon, authenticated;
+
+REVOKE SELECT (id,code,name,max_claim,claimed_count,start_date,end_date,min_spend,discount_amount,max_usage,used_count,created_at,max_uses,discount_type,discount_value,quota,is_active),
+       INSERT (id,code,name,max_claim,claimed_count,start_date,end_date,min_spend,discount_amount,max_usage,used_count,created_at,max_uses,discount_type,discount_value,quota,is_active),
+       UPDATE (id,code,name,max_claim,claimed_count,start_date,end_date,min_spend,discount_amount,max_usage,used_count,created_at,max_uses,discount_type,discount_value,quota,is_active)
+  ON TABLE public.vouchers FROM PUBLIC, anon, authenticated;
+
+-- Restore only the public storefront projections on base tables. Authenticated
+-- staff receive their own allow-lists below; anonymous users get no private data.
+GRANT SELECT (id,name,price,promo_price,stock,points,tier_prices,variants,image_url,img_fit,img_height,created_at)
+  ON public.products TO anon;
+GRANT SELECT (id,theme,product_1_id,product_2_id,product_3_id,product_4_id,product_5_id,original_price,promo_price,image_url,start_date,end_date,created_at,name,bundle_price,items_public,is_active)
+  ON public.bundles TO anon;
+GRANT SELECT (id,product_id,product_name,normal_price,tebus_price,min_spend,image_url,start_date,end_date,created_at,max_qty,allow_multiple,is_active)
+  ON public.tebus_murah TO anon;
+GRANT SELECT (id,code,name,discount_amount,min_spend,max_uses,used_count,created_at,discount_type,discount_value,quota,is_active)
+  ON public.vouchers TO anon;
+GRANT SELECT (id,store_name,tagline,logo_url,wa_admin,bank_accounts,point_value,created_at,point_value_rupiah,point_min_spend,point_earn_amount,points_enabled,store_address)
+  ON public.store_settings TO anon;
+
 -- ---------------------------------------------------------------------------
 -- Products: operational users can manage selling data, but cannot read/write
 -- the product HPP column. Owners use dedicated MFA-gated RPCs.
