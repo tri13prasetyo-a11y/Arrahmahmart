@@ -24,6 +24,19 @@
             } : undefined
         ) : null;
 
+        // Customer OTP has a separate Auth storage namespace. It cannot replace
+        // an admin/staff session when both are used in the same browser.
+        const customerAuthClient = window.supabase && !IS_PREVIEW_MODE
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: {
+                    storageKey: 'am_customer_auth_v1',
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: false
+                }
+            })
+            : null;
+
         // ================= STATE GLOBAL =================
         const CATALOG_CACHE_KEY = 'am_catalog_cache_v4';
         const CART_STORAGE_KEY = 'am_cart_state_v3';
