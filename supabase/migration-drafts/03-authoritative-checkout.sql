@@ -92,6 +92,7 @@ DECLARE
 
   v_voucher_code text;
   v_phone text;
+  v_auth_phone text;
   v_alt_phone text;
   v_customer_key text;
   v_customer_name text;
@@ -618,6 +619,35 @@ BEGIN
   END IF;
 
   v_points_used := GREATEST(0, COALESCE((p_order->>'points_used')::integer, 0));
+
+  -- Points are private customer value. A browser may redeem them only when
+  -- the current Auth session owns the same phone and Supabase marks it verified.
+  IF v_points_used > 0 THEN
+    IF auth.uid() IS NULL THEN
+      RAISE EXCEPTION 'Verifikasi nomor WhatsApp dengan kode OTP sebelum menggunakan poin';
+    END IF;
+
+    SELECT REGEXP_REPLACE(COALESCE(u.phone, ''), '\D', '', 'g')
+      INTO v_auth_phone
+      FROM auth.users u
+     WHERE u.id = (SELECT auth.uid())
+       AND u.phone_confirmed_at IS NOT NULL;
+
+    IF NOT FOUND OR COALESCE(v_auth_phone, '') = '' THEN
+      RAISE EXCEPTION 'Nomor telepon belum diverifikasi melalui OTP';
+    END IF;
+
+    IF v_auth_phone LIKE '0%' THEN
+      v_auth_phone := '62' || SUBSTRING(v_auth_phone FROM 2);
+    ELSIF v_auth_phone LIKE '8%' THEN
+      v_auth_phone := '62' || v_auth_phone;
+    END IF;
+
+    IF v_auth_phone <> v_phone THEN
+      RAISE EXCEPTION 'Nomor yang terverifikasi tidak sama dengan nomor pada pesanan';
+    END IF;
+  END IF;
+
   IF v_points_used > 0 AND NOT v_points_enabled THEN
     RAISE EXCEPTION 'Penukaran poin sedang dinonaktifkan';
   END IF;
