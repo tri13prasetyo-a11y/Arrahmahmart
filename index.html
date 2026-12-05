@@ -750,16 +750,7 @@
         <div id="toast-msg" class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-white/10"></div>
     </div>
 
-    <script>
-        // ================= KONFIGURASI SUPABASE =================
-        const SUPABASE_URL = 'https://oeoskmyvumfwihbrmfkx.supabase.co';
-        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VriQAQ-FC3JGp7-ojoEGHw_YoU5RCDu';
-        const PRODUCTION_HOSTS = ['arrahmahmart.vercel.app', 'arrahmahmart-tri-c499.vercel.app', 'arrahmahmart-git-main-tri-c499.vercel.app'];
-        const IS_PREVIEW_MODE = !PRODUCTION_HOSTS.includes(window.location.hostname);
-        const previewReadOnlyFetch = async (input, init = {}) => {
-            const method = String(init.method || input?.method || 'GET').toUpperCase();
-            if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return fetch(input, init);
-            return new Response(JSON.stringify({ message: 'Mode pratinjau hanya mengizinkan pe    <script defer src="/assets/js/00-core.js"></script>
+    <script defer src="/assets/js/00-core.js"></script>
     <script defer src="/assets/js/10-customer-session.js"></script>
     <script defer src="/assets/js/11-customer-catalog.js"></script>
     <script defer src="/assets/js/12-customer-cart.js"></script>
