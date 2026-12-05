@@ -86,6 +86,21 @@ BEGIN
     RETURN false;
   END IF;
 
+  -- Fail closed for unknown permission names. This keeps a future typo or
+  -- newly added feature from silently inheriting owner access.
+  IF p_permission <> ALL (ARRAY[
+    'catalog.read',
+    'products.write', 'products.delete',
+    'promotions.write', 'promotions.delete',
+    'orders.read', 'orders.update', 'orders.delete',
+    'customers.read', 'customers.update', 'points.adjust',
+    'requests.manage', 'content.manage',
+    'reports.read', 'finance.read', 'settings.manage',
+    'staff.manage', 'audit.read', 'quota.manage'
+  ]) THEN
+    RETURN false;
+  END IF;
+
   SELECT au.role, au.is_active
     INTO v_role, v_active
     FROM public.admin_users au
