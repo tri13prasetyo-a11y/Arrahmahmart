@@ -550,9 +550,10 @@
                                 <h3 class="font-extrabold text-sm text-slate-800">💰 Laporan Keuangan &amp; Pelunasan</h3>
                                 <div class="flex items-center gap-1.5">
                                     <button type="button" onclick="resetReportFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl">Reset Filter</button>
-                                    <button type="button" onclick="exportReportsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl">📥 Export Excel Laporan</button>
+                                    <button type="button" onclick="exportReportsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl">📥 Export Excel Keuangan</button>
                                 </div>
                             </div>
+                            <p class="text-[10px] leading-relaxed text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">Basis laporan: omzet diakui hanya dari pesanan lunas yang tidak dibatalkan. Laba kotor dan margin hanya dihitung jika HPP snapshot saat transaksi tersedia. Pesanan belum lunas ditampilkan sebagai potensi, bukan omzet.</p>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 <input type="date" id="report-date-start" onchange="renderAdminReports()" class="border border-slate-200 rounded-xl px-2.5 py-1.5">
                                 <input type="date" id="report-date-end" onchange="renderAdminReports()" class="border border-slate-200 rounded-xl px-2.5 py-1.5">
