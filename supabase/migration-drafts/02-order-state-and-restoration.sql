@@ -119,6 +119,7 @@ DECLARE
   v_product_id text;
   v_items jsonb;
   v_customer_key text;
+  v_normalized_phone text;
   v_alt text;
   v_points_delta integer;
 BEGIN
