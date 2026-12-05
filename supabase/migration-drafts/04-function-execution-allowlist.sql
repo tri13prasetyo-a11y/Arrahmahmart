@@ -6,9 +6,9 @@
 --   admin: is_admin, admin_update_order_status, admin_toggle_order_payment_status,
 --          delete_order_with_restore
 --
--- The phone-based customer history behavior is intentionally preserved because
--- the owner requested no OTP change. This still exposes private data to anyone
--- who knows a customer's WhatsApp number; document and monitor this risk.
+-- Transitional grants for legacy phone lookup are revoked by migration 07.
+-- Do not release the application between migrations 04 and 07: the legacy
+-- phone-number-only customer RPCs remain unsafe until migration 07 runs.
 
 BEGIN;
 
