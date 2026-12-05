@@ -1,0 +1,29 @@
+name: Validate ArrahmahMart
+
+on:
+  push:
+    branches:
+      - main
+      - fix/arrahmahmart-stability
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate application structure
+        run: node scripts/validate-app.mjs
+      - name: Check JavaScript syntax
+        run: for file in assets/js/*.js; do node --check "$file"; done
+      - name: Test finance calculations
+        run: node scripts/test-finance.mjs
+      - name: Test security contract
+        run: node scripts/test-security-contract.mjs
