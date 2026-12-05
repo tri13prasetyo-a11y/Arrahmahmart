@@ -99,6 +99,11 @@ SELECT
 FROM public.products;
 ALTER VIEW public.public_products SET (security_invoker = true);
 
+-- Backfill the safe bundle projection for rows created before this migration.
+-- The BEFORE trigger strips private item fields into items_public.
+UPDATE public.bundles
+   SET items = COALESCE(items, '[]'::jsonb);
+
 CREATE OR REPLACE VIEW public.public_bundles AS
 SELECT
   id, theme, product_1_id, product_2_id, product_3_id, product_4_id,
