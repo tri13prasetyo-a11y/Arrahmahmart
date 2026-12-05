@@ -191,6 +191,13 @@
                         <input type="text" id="admin-login-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full border border-sky-200 rounded-xl px-3 py-2 text-center tracking-[0.35em] font-bold">
                         <button type="button" onclick="verifyAdminLoginMfa()" id="admin-login-mfa-btn" class="w-full bg-sky-700 hover:bg-sky-800 text-white font-bold py-2 rounded-xl">Verifikasi &amp; Lanjutkan</button>
                     </div>
+                    <div id="admin-invite-password-panel" class="hidden rounded-xl border border-orange-200 bg-orange-50 p-3 space-y-2">
+                        <p class="font-bold text-orange-950">Aktifkan akun staf</p>
+                        <p class="text-[10px] text-orange-900">Buat password pribadi untuk akun undangan Anda. Jangan gunakan password bersama.</p>
+                        <input type="password" id="staff-invite-password" autocomplete="new-password" minlength="12" placeholder="Password baru (minimal 12 karakter)" class="w-full border border-orange-200 rounded-xl px-3 py-2">
+                        <input type="password" id="staff-invite-password-confirm" autocomplete="new-password" minlength="12" placeholder="Ulangi password baru" class="w-full border border-orange-200 rounded-xl px-3 py-2">
+                        <button type="button" onclick="completeStaffInvitation()" id="staff-invite-complete-btn" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl">Aktifkan akun</button>
+                    </div>
                     <button type="submit" id="admin-login-btn" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl shadow-xs transition">
                         Masuk ke Dashboard Admin
                     </button>
