@@ -87,7 +87,7 @@ The Edge Function verifies the caller with Auth, checks AAL2, confirms the calle
 ## Database protection
 
 - RLS is enabled on every exposed table.
-- Public catalogue views use SECURITY INVOKER and allow-listed columns.
+- Public catalogue views use SECURITY INVOKER and allow-listed columns. Migration 08 explicitly revokes legacy column-level grants before restoring only safe product, bundle, store-setting and promotion columns.
 - Anonymous users can read only public catalogue/content projections and submit product requests.
 - Anonymous users cannot read customer, order, admin-user, audit or finance data.
 - Order writes happen only through guarded transaction RPCs.
