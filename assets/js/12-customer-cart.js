@@ -271,7 +271,8 @@
 
             const afterVoucher = Math.max(0, subtotal - voucherDiscount);
             const pointsEnabled = storeSettings.points_enabled !== false;
-            const usePointsChecked = pointsEnabled && Boolean(document.getElementById('use-points-checkbox')?.checked);
+            const usePointsChecked = pointsEnabled && Boolean(verifiedCustomerPhone)
+                && Boolean(document.getElementById('use-points-checkbox')?.checked);
             const pointUnitRupiah = Math.max(1, Number(storeSettings.point_value_rupiah ?? 100));
             const availablePoints = Math.max(0, Math.floor(Number(currentCustomerPoints || 0)));
             const maxPointsByTotal = Math.floor(afterVoucher / pointUnitRupiah);
@@ -532,7 +533,14 @@
                     note
                 };
 
-                const { data: submitResult, error } = await sbClient.rpc('submit_order_safe', { p_order: orderPayload });
+                if (totals.pointsUsed > 0) {
+                    const normalizedCheckoutPhone = normalizeIdPhone(phone);
+                    if (!verifiedCustomerPhone || normalizedCheckoutPhone !== verifiedCustomerPhone || !customerAuthClient) {
+                        throw new Error('Verifikasi WhatsApp dengan OTP untuk nomor pesanan ini sebelum menggunakan poin.');
+                    }
+                }
+                const checkoutClient = totals.pointsUsed > 0 ? customerAuthClient : sbClient;
+                const { data: submitResult, error } = await checkoutClient.rpc('submit_order_safe', { p_order: orderPayload });
                 if (error) throw error;
                 if (submitResult && submitResult.ok === false) {
                     throw new Error(submitResult.message || 'Pesanan tidak dapat diproses.');
@@ -553,8 +561,14 @@
                     note ? `Catatan: ${note}` : ''
                 ].filter(Boolean).join('\n');
 
-                verifiedCustomerPhone = phone;
-                localStorage.setItem(CUSTOMER_PHONE_KEY, phone);
+                // Guest checkout never establishes customer identity.
+                if (verifiedCustomerPhone && verifiedCustomerPhone !== normalizeIdPhone(phone)) {
+                    verifiedCustomerPhone = '';
+                    currentCustomerPoints = 0;
+                    customerPrivateOrders = [];
+                    updateCustomerPointsBadge();
+                    renderCustomerMyOrders();
+                }
                 try { localStorage.removeItem('am_pending_order_request_v1'); } catch (_) {}
                 cart = [];
                 appliedVoucher = null;
