@@ -120,6 +120,29 @@
             }
         }
 
+        async function logoutCustomerSession() {
+            if (!verifiedCustomerPhone || !sbClient) return;
+            if (!confirm('Keluar dari akun pelanggan pada perangkat ini?')) return;
+            try {
+                await sbClient.auth.signOut({ scope: 'local' });
+            } catch (error) {
+                console.warn('Customer sign-out warning:', error);
+            }
+            verifiedCustomerPhone = '';
+            currentCustomerPoints = 0;
+            customerPrivateOrders = [];
+            pendingCustomerPhoneOtp = '';
+            const phoneInput = document.getElementById('order-phone');
+            if (phoneInput) phoneInput.value = '';
+            const pointsCheckbox = document.getElementById('use-points-checkbox');
+            if (pointsCheckbox) pointsCheckbox.checked = false;
+            updateCustomerAccountLogoutButton();
+            updateCustomerPointsBadge();
+            renderCustomerMyOrders();
+            updateCartUI();
+            showToast('Anda telah keluar dari akun pelanggan pada perangkat ini.');
+        }
+
         async function sendCustomerOtp() {
             if (verifiedCustomerPhone) {
                 await loadCustomerPrivateData();
