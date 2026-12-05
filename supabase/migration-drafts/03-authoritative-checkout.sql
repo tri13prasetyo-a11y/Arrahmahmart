@@ -649,16 +649,15 @@ BEGIN
   END IF;
 
   IF v_customer_key IS NULL THEN
-    INSERT INTO public.customers (name, phone, address, points, total_spend)
-    VALUES (v_customer_name, v_phone, v_customer_address, 0, 0)
+    INSERT INTO public.customers (name, phone, address, points)
+    VALUES (v_customer_name, v_phone, v_customer_address, 0)
     RETURNING phone INTO v_customer_key;
   END IF;
 
   UPDATE public.customers
      SET name = COALESCE(NULLIF(v_customer_name, ''), name),
          address = COALESCE(NULLIF(v_customer_address, ''), address),
-         points = GREATEST(0, COALESCE(points, 0) - v_points_used),
-         total_spend = COALESCE(total_spend, 0) + v_total_amount
+         points = GREATEST(0, COALESCE(points, 0) - v_points_used)
    WHERE phone = v_customer_key;
 
   INSERT INTO public.orders (
