@@ -23,7 +23,7 @@
                 const item = cart[i];
                 if (item.type !== 'tebus') continue;
                 const tm = tebusMurahList.find(x => String(x.id) === String(item.tebusId));
-                if (!tm || tm.is_active === false) {
+                if (!tm || tm.is_active === false || !isOfferWithinDateRange(tm)) {
                     cart.splice(i, 1);
                     adjusted = true;
                     continue;
@@ -84,7 +84,15 @@
         function addBundleToCart(bundleId) {
             const b = bundles.find(x => String(x.id) === String(bundleId));
             if (!b) return;
+            if (b.is_active === false || !isOfferWithinDateRange(b)) {
+                showToast('Paket bundling ini belum berlaku atau sudah berakhir.', true);
+                return;
+            }
             const items = Array.isArray(b.items) ? b.items : [];
+            if (items.length === 0) {
+                showToast('Isi paket bundling belum tersedia.', true);
+                return;
+            }
             const existing = cart.find(c => c.type === 'bundle' && String(c.bundleId) === String(b.id));
 
             if (!isOfferWithinDateRange(b)) {
@@ -203,6 +211,15 @@
                 } else if (item.type === 'tebus') {
                     const tm = tebusMurahList.find(x => String(x.id) === String(item.tebusId));
                     const prod = products.find(p => String(p.id) === String(item.productId));
+                    if (!tm || tm.is_active === false || !isOfferWithinDateRange(tm)) {
+                        showToast('Promo tebus murah ini sudah tidak berlaku.', true);
+                        cart.splice(idx, 1);
+                        syncTebusQuotaInCart(false);
+                        saveCartState();
+                        updateCartUI();
+                        renderCatalog();
+                        return;
+                    }
                     const { qualifyingSubtotal } = getTebusEligibility();
                     const minSpend = Number(tm?.min_spend || 0);
                     const maxQty = Math.max(1, Number(tm?.max_qty || 1));
