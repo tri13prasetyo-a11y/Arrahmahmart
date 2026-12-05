@@ -460,7 +460,7 @@ CREATE OR REPLACE FUNCTION public.admin_update_order_status(p_order_id text, p_s
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
@@ -499,7 +499,7 @@ CREATE OR REPLACE FUNCTION public.admin_toggle_order_payment_status(p_order_id t
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
@@ -529,7 +529,7 @@ CREATE OR REPLACE FUNCTION public.cancel_order_transaction(p_order_id text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
@@ -652,7 +652,7 @@ CREATE OR REPLACE FUNCTION public.delete_order_with_restore(p_order_id text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
