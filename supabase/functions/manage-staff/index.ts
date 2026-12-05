@@ -73,8 +73,22 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Invalid or expired session' }, 401, headers)
     }
 
-    const { data: assurance, error: assuranceError } = await userClient.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (assuranceError || assurance?.currentLevel !== 'aal2') {
+    // getUser(token) validates this exact JWT with Supabase Auth. Read the
+    // verified AAL claim from that same token; the Edge Function has no browser
+    // session storage, so getAuthenticatorAssuranceLevel() would not be reliable.
+    const jwtParts = token.split('.')
+    if (jwtParts.length !== 3) {
+      return jsonResponse({ error: 'Invalid session token' }, 401, headers)
+    }
+    let verifiedClaims: Record<string, unknown>
+    try {
+      const encoded = jwtParts[1].replace(/-/g, '+').replace(/_/g, '/')
+      const decoded = atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '='))
+      verifiedClaims = JSON.parse(decoded)
+    } catch {
+      return jsonResponse({ error: 'Invalid session token claims' }, 401, headers)
+    }
+    if (verifiedClaims.aal !== 'aal2') {
       return jsonResponse({ error: 'Owner must complete MFA verification before managing staff' }, 403, headers)
     }
 
