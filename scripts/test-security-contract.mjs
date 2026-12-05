@@ -11,6 +11,9 @@ const securityUi = fs.readFileSync('assets/js/26-admin-security.js', 'utf8');
 const customerUi = fs.readFileSync('assets/js/10-customer-session.js', 'utf8');
 const financeColumns = fs.readFileSync('supabase/migration-drafts/08-finance-column-protection.sql', 'utf8');
 const finalPolicies = fs.readFileSync('supabase/migration-drafts/09-final-policy-allowlist.sql', 'utf8');
+const rbacMigration = fs.readFileSync('supabase/migration-drafts/06-staff-rbac-audit.sql', 'utf8');
+const customerMigration = fs.readFileSync('supabase/migration-drafts/07-verified-customer-access.sql', 'utf8');
+const auditMigration = rbacMigration;
 
 for (const role of ['owner', 'manager', 'staff']) {
   assert.ok(rbac.includes(`v_role = '${role}'`), `RBAC permission matrix is missing ${role}.`);
@@ -48,5 +51,13 @@ assert.ok(financeColumns.includes('private.get_owner_finance_orders_impl') && fi
 assert.ok(financeColumns.includes('items_public'), 'Bundle reads must use the HPP-free public item projection.');
 assert.ok(finalPolicies.includes('DROP POLICY') && finalPolicies.includes('pg_policy'), 'Final migration must remove all legacy permissive policy overlaps before creating its allow-list.');
 assert.ok(finalPolicies.includes('customers_admin_read') && finalPolicies.includes('orders_admin_read'), 'Final RLS allow-list must protect customer and order reads.');
+assert.ok(auditMigration.includes("TG_TABLE_NAME = 'customers' THEN NULL"), 'Audit record IDs must not store customer phone numbers.');
+assert.ok(auditMigration.includes('Saldo poin pelanggan sudah terpakai'), 'Cancellation must not silently clamp away points already spent.');
+assert.ok(auditMigration.includes('Jumlah item pesanan tidak valid'), 'Cancellation must not guess stock quantities from malformed order snapshots.');
+assert.ok(customerMigration.includes('SECURITY INVOKER') && customerMigration.includes('private.get_my_customer_orders_impl'), 'Customer RPC wrappers must be invoker-only and delegate to private verified-session logic.');
+for (const sql of [rbacMigration, customerMigration, financeColumns, finalPolicies]) {
+  assert.equal((sql.match(/^AS \\$(?!\\$)$/gm) || []).length, 0, 'SQL function bodies must use valid paired dollar quotes.');
+  assert.equal((sql.match(/^\\$;$/gm) || []).length, 0, 'SQL function bodies must close with paired dollar quotes.');
+}
 
 console.log('Security contract passed: role matrix, AAL2 gates, customer OTP, protected staff Edge Function, audit metadata and RPC revocations.');
