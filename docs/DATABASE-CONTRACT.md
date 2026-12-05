@@ -6,7 +6,7 @@ This document records the schema details confirmed from the current `arrahmahmar
 
 | Table | Primary key | Application purpose |
 |---|---|---|
-| `admin_users` | `user_id uuid` | Supabase Auth users allowed into admin |
+| `admin_users` | `user_id uuid` | Supabase Auth users allowed into admin; migration 06 adds `role`, `is_active`, `display_name`, `created_by`, `updated_at` |
 | `products` | `id bigint` | Product catalogue, price, stock and points |
 | `bundles` | `id bigint` | Bundle price and JSON item composition |
 | `tebus_murah` | `id bigint` | Conditional low-price product offers |
@@ -27,19 +27,22 @@ This document records the schema details confirmed from the current `arrahmahmar
 ## Existing RPC contracts
 
 - `submit_order_safe(p_order jsonb)` — customer order submission. Must become the sole transaction boundary for order creation.
-- `get_customer_info_by_phone(p_phone text)` — existing customer details/points lookup.
-- `get_customer_orders_by_phone(p_phone text)` — existing customer order-history lookup.
+- Production currently exposes `get_customer_info_by_phone(p_phone text)` and `get_customer_orders_by_phone(p_phone text)`; they are unsafe because phone possession is not verified.
+- Migration 07 revokes phone-parameter lookups and replaces them with `get_my_customer_info()` and `get_my_customer_orders()`, which derive the phone from a verified Supabase Auth session.
+- Migration 06 adds owner/manager/staff roles and database permission helper `private.has_staff_permission(text)`; migration 08 adds owner-only finance/HPP RPCs.
 - `is_admin()` — returns whether `auth.uid()` belongs to `admin_users`.
 - `admin_update_order_status(p_order_id text, p_status text)` — guarded admin status transition.
 - `admin_toggle_order_payment_status(p_order_id text)` — guarded admin payment toggle.
-- `delete_order_with_restore(p_order_id uuid, p_auth_code text)` currently has a UUID argument that does not match the text order ID; replace with a reviewed text overload before the UI relies on it.
+- The live `delete_order_with_restore` overload does not match text order IDs and relies on a missing restore helper. Migration 06 replaces it with `delete_order_with_restore(p_order_id text)`, owner-only with AAL2.
 
 ## Security intent
 
 - Public users may read catalogue-safe fields and submit a product request.
 - Public users may submit an order only through the transaction RPC.
-- Admin users may read private orders/customers and manage products/promotions/settings.
-- Customers currently retrieve history and points by WhatsApp number to preserve the existing UX. This is not proof of phone ownership and remains a documented privacy risk until a stronger verification method is approved.
+- Staff can manage products/promotions and product requests but cannot read customer/order/finance data.
+- Managers can manage operations and read orders/customers after MFA, but cannot see finance/HPP, adjust points, manage staff or delete transactions.
+- Owners have full permissions after MFA; staff changes go through the owner-only Edge Function.
+- Guest checkout may use a WhatsApp number without login. Customer history and points require verified WhatsApp OTP. Point redemption is allowed only when the verified Auth phone matches the checkout phone.
 - Direct anonymous writes to products, customers, orders, vouchers, bundles, tebus offers and store settings must be removed after replacement RPC/view access is verified.
 
 ## Migration rules
