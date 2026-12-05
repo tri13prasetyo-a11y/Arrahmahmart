@@ -218,6 +218,23 @@
             currentAdminAal = 'aal1';
 
             if (user) {
+                const isInviteSetup = new URLSearchParams(window.location.search).get('invite') === '1';
+                if (isInviteSetup) {
+                    if (loginBox) loginBox.classList.remove('hidden');
+                    if (dashBox) {
+                        dashBox.classList.add('hidden');
+                        dashBox.classList.remove('grid');
+                    }
+                    const invitePanel = document.getElementById('admin-invite-password-panel');
+                    if (invitePanel) {
+                        invitePanel.classList.remove('hidden');
+                        loginBox?.querySelectorAll('input,button').forEach(element => {
+                            if (!invitePanel.contains(element)) element.classList.add('hidden');
+                        });
+                    }
+                    return;
+                }
+
                 const [adminResult, profileResult] = await Promise.all([
                     sbClient.rpc('is_admin'),
                     sbClient.from('admin_users')
