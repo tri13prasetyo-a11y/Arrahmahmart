@@ -11,11 +11,13 @@
 - Do not create synthetic customer orders or modify real customer points for testing.
 - Do not export customer phone numbers, addresses or order history into issue reports or screenshots.
 - Use the read-only Vercel preview for UI checks; it is not a substitute for database RLS.
-- Treat the current phone-number-only customer history flow as a known privacy limitation.
+- Customer profile, points and order history must require a verified WhatsApp Phone Auth session. The development branch replaces phone-number-only lookup with OTP, but production remains exposed until migrations 07 and 09 are applied and the WhatsApp provider is configured.
 
 ## Database changes
 
-- Review RLS policies, grants, views and SECURITY DEFINER functions together.
+- Review RLS policies, table- and column-level grants, views and SECURITY DEFINER functions together.
+- Apply migrations 01–09 in order; migration 09 must run last to remove every legacy permissive policy.
+- Require AAL2 for sensitive admin operations and use unique owner/manager/staff accounts.
 - Back up production before applying schema or transaction-function changes.
 - Never promote a preview branch to production while security or transaction checks are failing.
 
