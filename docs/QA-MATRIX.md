@@ -5,19 +5,21 @@
 | Area | Automated/static check | Live production mutation |
 |---|---|---|
 | HTML shell and script order | Passed in GitHub Actions | Not applicable |
-| JavaScript syntax (11 modules) | Passed in GitHub Actions | Not applicable |
+| JavaScript syntax (current eager/lazy modules) | Passed in GitHub Actions | Not applicable |
 | CSS asset and module delivery | HTTP 200 checked on Vercel Preview | Not applicable |
 | Customer catalogue | Preview-only read from public views | No |
 | Customer search/pagination | Syntax and source checks | No |
 | Voucher date/quota/discount display | Source checks; requires DB view migration for all fields | No |
 | Bundle and tebus display | Requires public view migration for complete fields | No |
 | Checkout | UI updated; database transaction draft not applied | No |
-| Customer order history and points | Existing phone-number RPC preserved; requires production RLS/RPC regression after migration | No |
+| Customer order history and points | Real WhatsApp OTP UI and verified-session RPC draft; requires provider setup and negative tests | No |
 | Admin dashboard | Read-only synthetic-data demo route added | No |
-| Admin CRUD and reports | Preview writes blocked; financial rules have regression tests in CI | No |
+| Admin CRUD and reports | Role-aware UI, owner-only staff manager and AAL2 MFA UI; database enforcement is draft-only | No |
 | Finance reporting | Cash-basis totals, trusted HPP snapshots, negative-margin handling and Jakarta dates tested in CI | No |
 | Cancellation and stock restoration | SQL draft only; not applied | No |
-| RLS and SECURITY DEFINER grants | SQL drafts only; critical findings remain in production | No |
+| RLS and SECURITY DEFINER grants | SQL drafts 01–08 only; production remains exposed until applied and rechecked | No |
+| Staff RBAC and MFA | Role matrix, owner Edge Function and AAL2 checks in source; migration/deployment pending | No |
+| HPP and finance column privacy | Owner-only RPC design and column-level grants drafted; database verification pending | No |
 
 ## Safe preview links
 
@@ -28,10 +30,10 @@
 ## Release gate
 
 The branch must not be merged or promoted until:
-- all five database drafts have been reviewed against the live schema;
+- all eight database drafts have been reviewed against the live schema;
 - a verified backup and rollback plan exist;
 - RLS and function grants are applied and rechecked;
 - transaction tests pass for product, bundle, tebus, voucher, points, duplicate retry and cancellation;
 - new paid orders carry a trusted HPP snapshot version; legacy orders without one are reconciled from source records before profit is claimed;
-- customer and admin flows are tested with a designated test environment or controlled test data;
+- customer OTP provider, staff invitation SMTP, owner MFA and all role-based positive/negative tests pass in a designated test environment;
 - the owner approves production release.
