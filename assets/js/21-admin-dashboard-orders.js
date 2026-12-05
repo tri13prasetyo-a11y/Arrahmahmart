@@ -4,57 +4,68 @@
  */
 // ================= OVERVIEW & STATISTIK DASHBOARD =================
         function renderOverviewDashboard() {
-            const paidOrders = orders.filter(o => o.payment_status === 'Lunas' && o.status !== 'Dibatalkan');
-            const totalOmzet = paidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+            const finance = window.ArrahmahFinance;
+            if (!finance) {
+                console.error('Finance rules module belum dimuat.');
+                return;
+            }
 
-            let totalHpp = 0;
+            const summary = finance.summarizeOrders(orders);
+            const paidOrders = orders.filter(o => finance.getOrderFinancials(o).recognized);
+            const totalOmzet = summary.netRevenue;
+            const totalProfitText = summary.grossProfit === null
+                ? 'Belum lengkap'
+                : `Rp ${summary.grossProfit.toLocaleString('id-ID')}`;
+            const totalHppText = summary.hpp === null
+                ? `Belum lengkap (${summary.missingHppOrders} transaksi)`
+                : `Rp ${summary.hpp.toLocaleString('id-ID')}`;
+            const marginText = summary.marginPercent === null
+                ? (summary.paidOrders > 0 ? 'Belum lengkap' : '—')
+                : `${summary.marginPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+
+            const lowStockCount = products.filter(p => Number(p.stock || 0) <= 5).length;
+            const pendingCount = orders.filter(o => o.status === 'Menunggu Konfirmasi' && o.status !== 'Dibatalkan').length;
+
+            const setText = (id, value) => {
+                const element = document.getElementById(id);
+                if (element) element.textContent = value;
+            };
+            setText('stat-total-omzet', `Rp ${totalOmzet.toLocaleString('id-ID')}`);
+            setText('stat-total-profit', totalProfitText);
+            setText('stat-total-margin', marginText);
+            setText('stat-total-hpp', totalHppText);
+            setText('stat-total-orders', summary.activeOrders.toLocaleString('id-ID'));
+            setText('stat-low-stock', `${lowStockCount} Produk`);
+
+            const badge = document.getElementById('admin-pending-badge');
+            if (badge) badge.textContent = pendingCount;
+
             const productSalesMap = {};
-
-            paidOrders.forEach(o => {
-                if (Array.isArray(o.items_json) && o.items_json.length > 0) {
-                    o.items_json.forEach(it => {
-                        const qty = Number(it.qty || 1);
-                        const label = it.name || 'Produk';
+            paidOrders.forEach(order => {
+                if (Array.isArray(order.items_json) && order.items_json.length > 0) {
+                    order.items_json.forEach(item => {
+                        const qty = Number(item.qty || 1);
+                        const label = item.name || 'Produk';
                         productSalesMap[label] = (productSalesMap[label] || 0) + qty;
-                        if (it.type === 'product' || it.type === 'tebus') {
-                            const p = products.find(x => String(x.id) === String(it.productId));
-                            if (p) totalHpp += Number(p.hpp || 0) * qty;
-                        } else if (it.type === 'bundle' && Array.isArray(it.items)) {
-                            it.items.forEach(sub => {
-                                const p = products.find(x => String(x.id) === String(sub.product_id));
-                                if (p) totalHpp += Number(p.hpp || 0) * Number(sub.qty || 1) * qty;
-                            });
-                        }
                     });
-                } else if (o.items_summary) {
-                    const matches = [...String(o.items_summary).matchAll(/(.+?)\s*\((\d+)x\)(?:,\s*|$)/g)];
-                    matches.forEach(m => {
-                        const label = m[1].trim();
-                        const qty = Number(m[2] || 1);
+                } else if (order.items_summary) {
+                    const matches = [...String(order.items_summary).matchAll(/(.+?)\\s*\\((\\d+)x\\)(?:,\\s*|$)/g)];
+                    matches.forEach(match => {
+                        const label = match[1].trim();
+                        const qty = Number(match[2] || 1);
                         productSalesMap[label] = (productSalesMap[label] || 0) + qty;
                     });
                 }
             });
-
-            const totalProfit = Math.max(0, totalOmzet - totalHpp);
-            const lowStockCount = products.filter(p => Number(p.stock || 0) <= 5).length;
-            const pendingCount = orders.filter(o => o.status === 'Menunggu Konfirmasi').length;
-
-            document.getElementById('stat-total-omzet').textContent = `Rp ${totalOmzet.toLocaleString('id-ID')}`;
-            document.getElementById('stat-total-profit').textContent = `Rp ${totalProfit.toLocaleString('id-ID')}`;
-            document.getElementById('stat-total-orders').textContent = orders.length;
-            document.getElementById('stat-low-stock').textContent = `${lowStockCount} Produk`;
-            const badge = document.getElementById('admin-pending-badge');
-            if (badge) badge.textContent = pendingCount;
 
             const topList = document.getElementById('top-products-list');
             if (topList) {
                 const sortedTop = Object.entries(productSalesMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
                 topList.innerHTML = sortedTop.length === 0
                     ? `<p class="text-slate-400">Belum ada data penjualan lunas.</p>`
-                    : sortedTop.map(([name, qty], i) => `
+                    : sortedTop.map(([name, qty], index) => `
                         <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl">
-                            <span class="font-semibold text-slate-700 truncate">${i + 1}. ${escapeHtml(name)}</span>
+                            <span class="font-semibold text-slate-700 truncate">${index + 1}. ${escapeHtml(name)}</span>
                             <span class="font-extrabold text-orange-600 shrink-0">${qty} terjual</span>
                         </div>
                     `).join('');
@@ -64,23 +75,30 @@
             if (canvas && window.Chart) {
                 const labels = [];
                 const values = [];
-                for (let i = 6; i >= 0; i--) {
-                    const d = new Date();
-                    d.setDate(d.getDate() - i);
-                    const isoDay = d.toISOString().slice(0, 10);
-                    labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+                const todayKey = finance.getOrderDateKey({ created_at: new Date().toISOString() });
+                const [year, month, day] = todayKey.split('-').map(Number);
+
+                for (let offset = 6; offset >= 0; offset--) {
+                    const date = new Date(Date.UTC(year, month - 1, day - offset, 12));
+                    const dayKey = finance.getOrderDateKey({ created_at: date.toISOString() });
+                    labels.push(new Intl.DateTimeFormat('id-ID', {
+                        timeZone: 'Asia/Jakarta',
+                        day: '2-digit',
+                        month: 'short'
+                    }).format(date));
                     const daySum = paidOrders
-                        .filter(o => String(o.created_at || '').startsWith(isoDay))
-                        .reduce((s, o) => s + Number(o.total_amount || 0), 0);
+                        .filter(order => finance.getOrderDateKey(order) === dayKey)
+                        .reduce((sum, order) => sum + finance.getOrderFinancials(order).recognizedRevenue, 0);
                     values.push(daySum);
                 }
+
                 if (salesChartInstance) salesChartInstance.destroy();
                 salesChartInstance = new Chart(canvas, {
                     type: 'bar',
                     data: {
                         labels,
                         datasets: [{
-                            label: 'Omzet (Rp)',
+                            label: 'Omzet bersih (Rp)',
                             data: values,
                             backgroundColor: '#f97316',
                             borderRadius: 8
