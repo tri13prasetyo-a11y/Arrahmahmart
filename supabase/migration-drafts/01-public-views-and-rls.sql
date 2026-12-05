@@ -295,6 +295,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.vouchers
 TO authenticated;
 
+-- Order rows are read-only from the browser. All order mutations must go
+-- through the guarded SECURITY DEFINER transaction RPCs.
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.orders FROM authenticated;
+GRANT SELECT ON TABLE public.orders TO authenticated;
+
 -- Safe columns required by public SECURITY INVOKER catalogue views.
 GRANT SELECT (id, name, price, promo_price, stock, points, tier_prices, variants, image_url, img_fit, img_height, created_at)
   ON public.products TO anon;
