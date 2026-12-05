@@ -8,7 +8,8 @@
                 '/assets/js/21-admin-dashboard-orders.js',
                 '/assets/js/22-admin-products.js',
                 '/assets/js/23-admin-promotions.js',
-                '/assets/js/24-admin-customers-reports-settings.js'
+                '/assets/js/24-admin-customers-reports-settings.js',
+                '/assets/js/25-admin-finance.js'
             ];
             for (const src of modules) {
                 await loadScriptOnce(src);
