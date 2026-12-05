@@ -9,7 +9,9 @@
                 '/assets/js/22-admin-products.js',
                 '/assets/js/23-admin-promotions.js',
                 '/assets/js/24-admin-customers-reports-settings.js',
-                '/assets/js/25-admin-finance.js'
+                '/assets/js/25-admin-finance.js',
+                '/assets/js/26-admin-security.js',
+                '/assets/js/27-admin-staff.js'
             ];
             for (const src of modules) {
                 await loadScriptOnce(src);
@@ -36,6 +38,7 @@
             }
 
             isAdminLoggedIn = false;
+            document.querySelectorAll('[data-permission="security.read"],[data-permission="staff.manage"]').forEach(el => el.classList.add('hidden'));
 
             let banner = document.getElementById('admin-preview-demo-banner');
             if (!banner && adminView) {
