@@ -36,7 +36,7 @@ CREATE OR REPLACE FUNCTION public.submit_order_safe(p_order jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_cart jsonb;
