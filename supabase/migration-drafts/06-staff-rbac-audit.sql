@@ -1,5 +1,7 @@
 -- DRAFT ONLY — apply after migrations 01 through 05 have been reviewed.
 -- Role-based staff access, database-enforced permissions, MFA gates and audit trail.
+-- Apply only as part of the complete 01–09 set. Migration 09 MUST run last;
+-- old permissive policies can still OR together until the final allow-list runs.
 --
 -- Existing admin_users audit: one existing admin row. Existing row(s) are
 -- promoted to owner. New staff rows default to the least-privileged staff role.
