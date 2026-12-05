@@ -752,11 +752,15 @@ BEGIN
        WHERE v_old -> keys.key IS DISTINCT FROM v_new -> keys.key
     ) changed;
 
-  v_record_id := COALESCE(
-    v_new ->> 'id', v_old ->> 'id',
-    v_new ->> 'user_id', v_old ->> 'user_id',
-    v_new ->> 'phone', v_old ->> 'phone'
-  );
+  -- Customer records use phone as their primary key. Never copy that PII
+  -- into audit metadata; use a NULL record_id for customer rows.
+  v_record_id := CASE
+    WHEN TG_TABLE_NAME = 'customers' THEN NULL
+    ELSE COALESCE(
+      v_new ->> 'id', v_old ->> 'id',
+      v_new ->> 'user_id', v_old ->> 'user_id'
+    )
+  END;
 
   INSERT INTO public.admin_audit_logs(actor_id, action, table_name, record_id, changed_fields)
   VALUES ((SELECT auth.uid()), TG_OP, TG_TABLE_NAME, v_record_id, v_changed);
