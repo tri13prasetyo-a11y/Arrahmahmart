@@ -35,6 +35,8 @@ assert.ok(allowlist.includes('REVOKE ALL ON FUNCTION public.admin_reset_all_poin
 assert.ok(allowlist.includes('REVOKE ALL ON FUNCTION public.grant_order_points_safe(uuid)'), 'Legacy point grant RPC must be revoked.');
 assert.ok(edge.includes('verifiedClaims.aal !== \'aal2\'') && edge.includes('actor?.role !== \'owner\''), 'Staff Edge Function must enforce owner and MFA.');
 assert.ok(edge.includes('auth.getUser(token)'), 'Staff Edge Function must validate the bearer JWT with Supabase Auth before reading its AAL claim.');
+assert.ok(edge.includes("['manager', 'staff'].includes(role)"), 'Routine staff edits must not promote accounts to owner.');
+assert.ok(!edge.includes("['owner', 'manager', 'staff'].includes(role)"), 'Owner promotion must not be available through routine staff edits.');
 assert.ok(!edge.includes('getAuthenticatorAssuranceLevel()'), 'Edge Function must not rely on absent browser session storage for MFA assurance.');
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service key must exist only in server Edge Function source.');
 assert.ok(!staffUi.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Staff browser UI must never contain a service key.');
