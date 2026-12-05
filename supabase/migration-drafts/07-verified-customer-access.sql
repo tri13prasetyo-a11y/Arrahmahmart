@@ -7,7 +7,7 @@
 
 BEGIN;
 
-CREATE OR REPLACE FUNCTION public.get_my_customer_info()
+CREATE OR REPLACE FUNCTION private.get_my_customer_info_impl()
 RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
@@ -72,7 +72,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_my_customer_orders()
+CREATE OR REPLACE FUNCTION private.get_my_customer_orders_impl()
 RETURNS TABLE (
   id text,
   order_code text,
@@ -156,6 +156,48 @@ BEGIN
 END;
 $$;
 
+-- Public PostgREST wrappers are SECURITY INVOKER. The implementation
+-- lives in the non-exposed private schema and independently checks auth.uid().
+CREATE OR REPLACE FUNCTION public.get_my_customer_info()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT private.get_my_customer_info_impl();
+$;
+
+CREATE OR REPLACE FUNCTION public.get_my_customer_orders()
+RETURNS TABLE (
+  id text,
+  order_code text,
+  created_at timestamptz,
+  status text,
+  payment_status text,
+  customer_name text,
+  customer_phone text,
+  customer_address text,
+  shipping_method text,
+  payment_method text,
+  items_summary text,
+  subtotal bigint,
+  discount_amount numeric,
+  voucher_discount bigint,
+  points_discount bigint,
+  points_used integer,
+  points_earned integer,
+  total_amount bigint,
+  note text
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT * FROM private.get_my_customer_orders_impl();
+$;
+
 -- Remove all legacy endpoints that accepted an arbitrary phone parameter.
 REVOKE ALL ON FUNCTION public.get_customer_info_by_phone(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_customer_orders_by_phone(text) FROM PUBLIC, anon, authenticated;
@@ -169,6 +211,10 @@ REVOKE ALL ON FUNCTION public.customer_get_my_orders() FROM PUBLIC, anon, authen
 REVOKE ALL ON FUNCTION public.customer_get_my_points() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.customer_get_my_profile() FROM PUBLIC, anon, authenticated;
 
+REVOKE ALL ON FUNCTION private.get_my_customer_info_impl() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.get_my_customer_orders_impl() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.get_my_customer_info_impl() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.get_my_customer_orders_impl() TO authenticated;
 REVOKE ALL ON FUNCTION public.get_my_customer_info() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_my_customer_orders() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_my_customer_info() TO authenticated;
