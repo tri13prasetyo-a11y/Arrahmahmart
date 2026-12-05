@@ -10,6 +10,9 @@ This list is intentionally retained in the repository so future work continues f
 - **Idempotency is incomplete:** `orders.request_id` exists, but the current submission function does not persist/check it. Add a unique partial index and return the existing order for a repeated request.
 - **Cancellation restoration is incomplete:** current cancellation function returns used points but does not restore product stock or voucher quota. Use one idempotent restoration helper for cancellation and deletion.
 - **Order deletion ID mismatch:** `orders.id` is text while `delete_order_with_restore` currently accepts UUID.
+- **Order deletion helper is missing:** the current `delete_order_with_restore` calls `internal_restore_order_assets`, but no function with that name exists in the database. Deleting an order that is not already cancelled can therefore fail at runtime.
+- **Public catalogue views are incomplete:** `public_bundles` omits `items`/`bundle_price`/`is_active`, `public_tebus_murah` omits tebus limits, `public_vouchers` omits discount metadata, and `public_store_settings` omits point settings required by the storefront.
+- **Public views bypass RLS:** all five `public_*` views are currently SECURITY DEFINER views. They need a reviewed SECURITY INVOKER design with column-level grants; bundle item HPP must remain private.
 - **Points may be granted twice:** the orders trigger grants points on transition to `Selesai`; older admin RPC code also contains manual point granting. Keep one authoritative grant path and make it idempotent.
 - **Unsafe point-grant RPC:** `grant_order_points_safe` has no admin check and must not remain executable by public roles.
 - **Customer history privacy:** customer information/history RPCs accept only a phone number. This is retained to honor the current UX request, but it does not verify ownership of that number.
