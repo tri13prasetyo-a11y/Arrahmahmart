@@ -25,7 +25,7 @@
         ) : null;
 
         // ================= STATE GLOBAL =================
-        const CATALOG_CACHE_KEY = 'am_catalog_cache_v3';
+        const CATALOG_CACHE_KEY = 'am_catalog_cache_v4';
         const CART_STORAGE_KEY = 'am_cart_state_v3';
         const CUSTOMER_PHONE_KEY = 'am_customer_phone_v3';
 
@@ -59,6 +59,8 @@
         let bundleDraftItems = [];
         let salesChartInstance = null;
         let sessionTransferBytes = 0;
+        let cloudSyncPromise = null;
+        const SCRIPT_LOAD_PROMISES = new Map();
 
         // ================= UTILITAS UMUM =================
         function escapeHtml(str) {
@@ -89,6 +91,84 @@
             if (!IS_PREVIEW_MODE) return false;
             showToast(`${action || 'Aksi ini'} dinonaktifkan pada mode pratinjau.`, true);
             return true;
+        }
+
+        function loadScriptOnce(src, globalName) {
+            if (globalName && window[globalName]) return Promise.resolve(window[globalName]);
+            if (SCRIPT_LOAD_PROMISES.has(src)) return SCRIPT_LOAD_PROMISES.get(src);
+
+            const promise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => {
+                    if (globalName && !window[globalName]) {
+                        reject(new Error(`Library ${globalName} berhasil dimuat tetapi global tidak tersedia.`));
+                        return;
+                    }
+                    resolve(globalName ? window[globalName] : true);
+                };
+                script.onerror = () => reject(new Error(`Gagal memuat library: ${src}`));
+                document.head.appendChild(script);
+            }).catch(error => {
+                SCRIPT_LOAD_PROMISES.delete(src);
+                throw error;
+            });
+
+            SCRIPT_LOAD_PROMISES.set(src, promise);
+            return promise;
+        }
+
+        function ensureXlsxLibrary() {
+            return loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX');
+        }
+
+        function ensureChartLibrary() {
+            return loadScriptOnce('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'Chart');
+        }
+
+        function safeCacheImage(value) {
+            const image = String(value || '');
+            return /^data:image\\//i.test(image) ? '' : image;
+        }
+
+        function buildPublicCatalogCache() {
+            const safeProducts = products.map(({ hpp, img, ...item }) => ({
+                ...item,
+                image_url: safeCacheImage(item.image_url)
+            }));
+            const safeBundles = bundles.map(({ total_hpp, admin_pin, ...item }) => ({
+                ...item,
+                image_url: safeCacheImage(item.image_url),
+                items: Array.isArray(item.items) ? item.items.map(({ hpp, cost, ...part }) => part) : []
+            }));
+            const safeTebus = tebusMurahList.map(({ hpp, admin_pin, ...item }) => ({
+                ...item,
+                image_url: safeCacheImage(item.image_url)
+            }));
+            const safeVouchers = vouchers.map(({ admin_pin, delete_auth_code, ...item }) => item);
+            const safeSettings = {
+                id: storeSettings.id,
+                store_name: storeSettings.store_name,
+                store_tagline: storeSettings.store_tagline,
+                admin_wa: storeSettings.admin_wa,
+                logo_url: safeCacheImage(storeSettings.logo_url),
+                bank_accounts: storeSettings.bank_accounts,
+                points_enabled: storeSettings.points_enabled,
+                point_value_rupiah: storeSettings.point_value_rupiah,
+                point_value: storeSettings.point_value,
+                point_min_spend: storeSettings.point_min_spend,
+                point_earn_amount: storeSettings.point_earn_amount
+            };
+            return {
+                version: 4,
+                products: safeProducts,
+                vouchers: safeVouchers,
+                bundles: safeBundles,
+                tebusMurahList: safeTebus,
+                storeSettings: safeSettings,
+                savedAt: Date.now()
+            };
         }
 
         function showToast(msg, isError = false) {
@@ -183,36 +263,34 @@
         // ================= CACHE & SINKRONISASI CLOUD =================
         function hydrateFromCache() {
             try {
+                // Hapus cache v3 yang mungkin pernah menyimpan kolom admin.
+                localStorage.removeItem('am_catalog_cache_v3');
                 const raw = localStorage.getItem(CATALOG_CACHE_KEY);
                 if (!raw) return;
                 const cached = JSON.parse(raw);
+                if (cached.version !== 4) return;
                 if (Array.isArray(cached.products)) products = cached.products;
                 if (Array.isArray(cached.vouchers)) vouchers = cached.vouchers;
                 if (Array.isArray(cached.bundles)) bundles = cached.bundles;
                 if (Array.isArray(cached.tebusMurahList)) tebusMurahList = cached.tebusMurahList;
                 if (cached.storeSettings && typeof cached.storeSettings === 'object') {
-                    const { delete_auth_code, ...safeSettings } = cached.storeSettings;
-                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...safeSettings });
+                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...cached.storeSettings });
                 }
                 refreshCartItemsFromCatalog();
                 applyStoreSettingsToUI();
                 renderCatalog();
-            } catch (e) {}
+            } catch (e) {
+                console.warn('Cache katalog tidak dapat dipakai:', e);
+            }
         }
 
         function saveCatalogToCache() {
             try {
-                // Jangan pernah menyimpan delete_auth_code ke localStorage publik
-                const { delete_auth_code, ...publicSafeSettings } = storeSettings;
-                localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
-                    products,
-                    vouchers,
-                    bundles,
-                    tebusMurahList,
-                    storeSettings: publicSafeSettings,
-                    savedAt: Date.now()
-                }));
-            } catch (e) {}
+                localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(buildPublicCatalogCache()));
+            } catch (e) {
+                // Cache bersifat opsional; kegagalan penyimpanan tidak boleh menghentikan toko.
+                console.warn('Cache katalog dilewati karena kapasitas penyimpanan:', e);
+            }
         }
 
         function applyStoreSettingsToUI() {
@@ -290,48 +368,63 @@
 
         async function syncFromCloud(manual = false) {
             if (!sbClient) return;
+            if (cloudSyncPromise) {
+                await cloudSyncPromise;
+                if (!manual) return;
+            }
+
+            cloudSyncPromise = (async () => {
+                try {
+                    const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
+                    const voucherSource = isAdminLoggedIn ? 'vouchers' : 'public_vouchers';
+                    const bundleSource = isAdminLoggedIn ? 'bundles' : 'public_bundles';
+                    const tebusSource = isAdminLoggedIn ? 'tebus_murah' : 'public_tebus_murah';
+                    const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
+                    const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
+                        sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
+                        sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
+                        sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
+                        sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
+                        sbClient.from(settingsSource).select('*').limit(1)
+                    ]);
+
+                    if (!prodRes.error && Array.isArray(prodRes.data)) {
+                        products = prodRes.data;
+                        trackTransferBytes(prodRes.data);
+                    } else if (prodRes.error) {
+                        console.warn('Katalog produk gagal dimuat:', prodRes.error.message);
+                    }
+                    if (!vouchRes.error && Array.isArray(vouchRes.data)) vouchers = vouchRes.data;
+                    else if (vouchRes.error) console.warn('Voucher gagal dimuat:', vouchRes.error.message);
+                    if (!bundleRes.error && Array.isArray(bundleRes.data)) bundles = bundleRes.data;
+                    else if (bundleRes.error) console.warn('Bundling gagal dimuat:', bundleRes.error.message);
+                    if (!tebusRes.error && Array.isArray(tebusRes.data)) tebusMurahList = tebusRes.data;
+                    else if (tebusRes.error) console.warn('Tebus murah gagal dimuat:', tebusRes.error.message);
+                    if (!setRes.error && Array.isArray(setRes.data) && setRes.data[0]) {
+                        storeSettings = normalizeStoreSettings({ ...storeSettings, ...setRes.data[0] });
+                    } else if (setRes.error) {
+                        console.warn('Pengaturan toko gagal dimuat:', setRes.error.message);
+                    }
+
+                    refreshCartItemsFromCatalog();
+                    applyStoreSettingsToUI();
+                    saveCatalogToCache();
+                    renderCatalog();
+                    updateCartUI();
+
+                    if (verifiedCustomerPhone) await loadCustomerPrivateData();
+                    if (isAdminLoggedIn) await syncAdminPrivateTables();
+                    if (manual) showToast('Data toko & poin berhasil diperbarui!');
+                } catch (err) {
+                    console.error('Sync cloud error:', err);
+                    if (manual) showToast('Gagal terhubung ke server, memakai data lokal.', true);
+                }
+            })();
+
             try {
-                const prodSource = isAdminLoggedIn ? 'products' : 'public_products';
-                const voucherSource = isAdminLoggedIn ? 'vouchers' : 'public_vouchers';
-                const bundleSource = isAdminLoggedIn ? 'bundles' : 'public_bundles';
-                const tebusSource = isAdminLoggedIn ? 'tebus_murah' : 'public_tebus_murah';
-                const settingsSource = isAdminLoggedIn ? 'store_settings' : 'public_store_settings';
-                const [prodRes, vouchRes, bundleRes, tebusRes, setRes] = await Promise.all([
-                    sbClient.from(prodSource).select('*').order('created_at', { ascending: false }),
-                    sbClient.from(voucherSource).select('*').order('created_at', { ascending: false }),
-                    sbClient.from(bundleSource).select('*').order('created_at', { ascending: false }),
-                    sbClient.from(tebusSource).select('*').order('created_at', { ascending: false }),
-                    sbClient.from(settingsSource).select('*').limit(1)
-                ]);
-
-                if (!prodRes.error && Array.isArray(prodRes.data)) {
-                    products = prodRes.data;
-                    trackTransferBytes(prodRes.data);
-                }
-                if (!vouchRes.error && Array.isArray(vouchRes.data)) vouchers = vouchRes.data;
-                if (!bundleRes.error && Array.isArray(bundleRes.data)) bundles = bundleRes.data;
-                if (!tebusRes.error && Array.isArray(tebusRes.data)) tebusMurahList = tebusRes.data;
-                if (!setRes.error && Array.isArray(setRes.data) && setRes.data[0]) {
-                    storeSettings = normalizeStoreSettings({ ...storeSettings, ...setRes.data[0] });
-                }
-
-                refreshCartItemsFromCatalog();
-                applyStoreSettingsToUI();
-                saveCatalogToCache();
-                renderCatalog();
-                updateCartUI();
-
-                if (verifiedCustomerPhone) {
-                    await loadCustomerPrivateData();
-                }
-
-                if (isAdminLoggedIn) {
-                    await syncAdminPrivateTables();
-                }
-                if (manual) showToast('Data toko & poin berhasil diperbarui!');
-            } catch (err) {
-                console.error('Sync cloud error:', err);
-                if (manual) showToast('Gagal terhubung ke server, memakai data lokal.', true);
+                await cloudSyncPromise;
+            } finally {
+                cloudSyncPromise = null;
             }
         }
 
@@ -347,6 +440,13 @@
                 if (!custRes.error && Array.isArray(custRes.data)) customersList = custRes.data;
                 if (!reqRes.error && Array.isArray(reqRes.data)) productRequests = reqRes.data;
 
+                if (typeof window.Chart === 'undefined') {
+                    try {
+                        await ensureChartLibrary();
+                    } catch (libraryError) {
+                        console.warn('Grafik admin tidak dimuat:', libraryError);
+                    }
+                }
                 renderOverviewDashboard();
                 renderAdminOrders();
                 renderAdminProducts();
