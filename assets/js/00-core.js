@@ -533,7 +533,7 @@
 
                 const [ordRes, custRes, reqRes] = await Promise.all([
                     canReadOrders
-                        ? sbClient.from('orders').select('id,iso_date,display_date,name,phone,address,subtotal,total_discount,final_total,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,total_amount,payment_status,discount_amount,voucher_code,note').order('created_at', { ascending: false })
+                        ? sbClient.from('orders').select('id,iso_date,display_date,name,phone,address,subtotal,total_discount,final_total,shipping,payment,status,paid_date,checkout_discount,order_time,created_at,request_id,order_code,customer_name,customer_phone,customer_address,shipping_method,payment_method,items_summary,voucher_discount,points_discount,points_earned,total_amount,payment_status,discount_amount,voucher_code,note').order('created_at', { ascending: false })
                         : Promise.resolve({ data: [], error: null }),
                     canReadCustomers
                         ? sbClient.from('customers').select('*').order('points', { ascending: false })
