@@ -164,9 +164,9 @@ LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT private.get_my_customer_info_impl();
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_my_customer_orders()
 RETURNS TABLE (
@@ -194,9 +194,9 @@ LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT * FROM private.get_my_customer_orders_impl();
-$;
+$$;
 
 -- Remove all legacy endpoints that accepted an arbitrary phone parameter.
 REVOKE ALL ON FUNCTION public.get_customer_info_by_phone(text) FROM PUBLIC, anon, authenticated;
