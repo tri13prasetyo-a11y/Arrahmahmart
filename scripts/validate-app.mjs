@@ -33,7 +33,7 @@ const core = fs.readFileSync('assets/js/00-core.js', 'utf8');
 const catalog = fs.readFileSync('assets/js/11-customer-catalog.js', 'utf8');
 const cart = fs.readFileSync('assets/js/12-customer-cart.js', 'utf8');
 const css = fs.readFileSync('assets/css/app.css', 'utf8');
-const allClientJs = expectedScripts.map((file) => fs.readFileSync(file, 'utf8')).join('\\n');
+const allClientJs = [...expectedScripts, ...lazyAdminModules].map((file) => fs.readFileSync(file, 'utf8')).join('\\n');
 
 assert.ok(core.includes('IS_PREVIEW_MODE'), 'Preview safety mode must remain in core configuration.');
 assert.ok(core.includes('previewReadOnlyFetch'), 'Preview must block non-read HTTP requests.');
