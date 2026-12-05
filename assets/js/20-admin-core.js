@@ -235,7 +235,6 @@
         async function handleAdminLogout() {
             if (sbClient) await sbClient.auth.signOut();
             isAdminLoggedIn = false;
-            storeSettings.delete_auth_code = '';
             showToast('Anda telah keluar dari Panel Admin.');
             checkAdminAuthState();
         }
