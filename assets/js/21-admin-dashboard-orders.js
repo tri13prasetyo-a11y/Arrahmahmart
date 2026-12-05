@@ -164,6 +164,11 @@
 
         async function toggleOrderPaymentStatus(orderId, currentStatus) {
             if (blockPreviewWrite('Perubahan status pembayaran')) return;
+            const order = orders.find(item => String(item.id) === String(orderId));
+            if (order?.status === 'Dibatalkan') {
+                showToast('Pesanan yang dibatalkan tidak dapat diubah status pembayarannya.', true);
+                return;
+            }
             const { error } = await sbClient.rpc('admin_toggle_order_payment_status', {
                 p_order_id: String(orderId)
             });
