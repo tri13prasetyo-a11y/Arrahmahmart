@@ -27,7 +27,7 @@ ALTER TABLE public.bundles
 CREATE OR REPLACE FUNCTION public.sync_public_bundle_items()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_items jsonb;
@@ -91,6 +91,15 @@ UPDATE public.bundles SET items = items;
 -- order and append the additional fields required by the customer storefront.
 -- SECURITY INVOKER makes underlying table privileges and RLS apply to the caller.
 -- ---------------------------------------------------------------------------
+
+-- Harden existing public synchronization trigger functions. They are
+-- invoked by table triggers only and are not public RPC endpoints.
+ALTER FUNCTION public.sync_tebus_murah_columns()
+  SET search_path = pg_catalog, public, pg_temp;
+REVOKE ALL ON FUNCTION public.sync_tebus_murah_columns() FROM PUBLIC, anon, authenticated;
+ALTER FUNCTION public.sync_public_bundle_items()
+  SET search_path = pg_catalog, public, pg_temp;
+REVOKE ALL ON FUNCTION public.sync_public_bundle_items() FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE VIEW public.public_products AS
 SELECT
