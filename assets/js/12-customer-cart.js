@@ -87,11 +87,14 @@
             const items = Array.isArray(b.items) ? b.items : [];
             const existing = cart.find(c => c.type === 'bundle' && String(c.bundleId) === String(b.id));
 
-            const nextBundleQty = Number(existing?.qty || 0) + 1;
+            if (!isOfferWithinDateRange(b)) {
+                showToast('Masa berlaku paket bundling ini sudah berakhir atau belum dimulai.', true);
+                return;
+            }
             for (const it of items) {
                 const prod = products.find(p => String(p.id) === String(it.product_id));
                 const available = Number(prod?.stock || 0) - getReservedStockInCart(it.product_id);
-                if (!prod || available < Number(it.qty || 1) * nextBundleQty) {
+                if (!prod || available < Number(it.qty || 1)) {
                     showToast(`Stok produk "${it.name}" tidak mencukupi untuk paket ini.`, true);
                     return;
                 }
@@ -122,6 +125,10 @@
         function addTebusToCart(tebusId) {
             const tm = tebusMurahList.find(x => String(x.id) === String(tebusId));
             if (!tm) return;
+            if (tm.is_active === false || !isOfferWithinDateRange(tm)) {
+                showToast('Promo tebus murah ini belum berlaku atau sudah berakhir.', true);
+                return;
+            }
             const prod = products.find(p => String(p.id) === String(tm.product_id));
             const { qualifyingSubtotal } = getTebusEligibility();
             const minSpend = Number(tm.min_spend || 0);
@@ -231,24 +238,32 @@
             let voucherDiscount = 0;
             let voucherWarning = '';
             if (appliedVoucher) {
-                const minSpend = Number(appliedVoucher.min_spend || 0);
-                if (voucherEligibleSubtotal < minSpend) {
-                    voucherWarning = `Belanja produk reguler kurang Rp ${(minSpend - voucherEligibleSubtotal).toLocaleString('id-ID')} untuk memakai voucher ${appliedVoucher.code}.`;
-                } else if (appliedVoucher.discount_type === 'percent') {
-                    voucherDiscount = Math.round(voucherEligibleSubtotal * (Number(appliedVoucher.discount_value || 0) / 100));
+                const voucherLimit = appliedVoucher.quota ?? appliedVoucher.max_uses ?? appliedVoucher.max_usage;
+                if (appliedVoucher.is_active === false || !isOfferWithinDateRange(appliedVoucher)) {
+                    voucherWarning = `Voucher ${appliedVoucher.code} sudah tidak berlaku.`;
+                } else if (voucherLimit !== null && voucherLimit !== undefined && Number(appliedVoucher.used_count || 0) >= Number(voucherLimit)) {
+                    voucherWarning = `Kuota voucher ${appliedVoucher.code} sudah habis.`;
                 } else {
-                    voucherDiscount = Number(appliedVoucher.discount_value || appliedVoucher.discount_amount || 0);
+                    const minSpend = Number(appliedVoucher.min_spend || 0);
+                    if (voucherEligibleSubtotal < minSpend) {
+                        voucherWarning = `Belanja produk reguler kurang Rp ${(minSpend - voucherEligibleSubtotal).toLocaleString('id-ID')} untuk memakai voucher ${appliedVoucher.code}.`;
+                    } else if (appliedVoucher.discount_type === 'percent') {
+                        voucherDiscount = Math.round(voucherEligibleSubtotal * (Number(appliedVoucher.discount_value || 0) / 100));
+                    } else {
+                        voucherDiscount = Number(appliedVoucher.discount_value || appliedVoucher.discount_amount || 0);
+                    }
+                    voucherDiscount = Math.min(voucherDiscount, voucherEligibleSubtotal);
                 }
-                voucherDiscount = Math.min(voucherDiscount, voucherEligibleSubtotal);
             }
 
             const afterVoucher = Math.max(0, subtotal - voucherDiscount);
             const pointsEnabled = storeSettings.points_enabled !== false;
             const usePointsChecked = pointsEnabled && Boolean(document.getElementById('use-points-checkbox')?.checked);
-            const pointUnitRupiah = Math.max(1, Number(storeSettings.point_value_rupiah ?? 10));
-            const maxPointsRupiah = Number(currentCustomerPoints || 0) * pointUnitRupiah;
-            const pointsDiscount = usePointsChecked ? Math.min(afterVoucher, maxPointsRupiah) : 0;
-            const pointsUsed = pointUnitRupiah > 0 ? Math.ceil(pointsDiscount / pointUnitRupiah) : 0;
+            const pointUnitRupiah = Math.max(1, Number(storeSettings.point_value_rupiah ?? 100));
+            const availablePoints = Math.max(0, Math.floor(Number(currentCustomerPoints || 0)));
+            const maxPointsByTotal = Math.floor(afterVoucher / pointUnitRupiah);
+            const pointsUsed = usePointsChecked ? Math.min(availablePoints, maxPointsByTotal) : 0;
+            const pointsDiscount = pointsUsed * pointUnitRupiah;
 
             const grandTotal = Math.max(0, afterVoucher - pointsDiscount);
 
@@ -278,6 +293,10 @@
             const found = vouchers.find(v => String(v.code || '').toUpperCase() === code && v.is_active !== false);
             if (!found) {
                 showToast('Kode voucher tidak ditemukan atau sudah tidak aktif.', true);
+                return;
+            }
+            if (!isOfferWithinDateRange(found)) {
+                showToast('Voucher belum berlaku atau masa berlakunya sudah berakhir.', true);
                 return;
             }
             const voucherLimit = found.quota ?? found.max_uses ?? found.max_usage;
@@ -443,10 +462,44 @@
             } catch (_) {}
 
             try {
-                const requestId = window.crypto && typeof window.crypto.randomUUID === 'function'
-                    ? window.crypto.randomUUID()
-                    : null;
-                const orderCode = 'AM-' + Date.now().toString().slice(-6);
+                const requestFingerprint = JSON.stringify({
+                    name,
+                    phone,
+                    address,
+                    payment,
+                    note,
+                    voucher: appliedVoucher?.code || null,
+                    pointsUsed: totals.pointsUsed,
+                    items: cart.map(item => ({
+                        key: item.key,
+                        type: item.type,
+                        productId: item.productId || null,
+                        bundleId: item.bundleId || null,
+                        tebusId: item.tebusId || null,
+                        qty: Number(item.qty || 1)
+                    }))
+                });
+                const pendingKey = 'am_pending_order_request_v1';
+                let pendingRequest = null;
+                try { pendingRequest = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch (_) {}
+                const makeUuid = () => {
+                    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+                    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+                        const r = Math.random() * 16 | 0;
+                        return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                    });
+                };
+                if (!pendingRequest || pendingRequest.fingerprint !== requestFingerprint || !pendingRequest.requestId || !pendingRequest.orderCode) {
+                    const requestId = makeUuid();
+                    pendingRequest = {
+                        requestId,
+                        orderCode: `AM-${Date.now().toString().slice(-6)}-${requestId.slice(0, 4).toUpperCase()}`,
+                        fingerprint: requestFingerprint
+                    };
+                    try { localStorage.setItem(pendingKey, JSON.stringify(pendingRequest)); } catch (_) {}
+                }
+                const requestId = pendingRequest.requestId;
+                const orderCode = pendingRequest.orderCode;
                 const itemsSummary = cart.map(item => `${item.name} (${item.qty}x)`).join(', ');
                 const orderPayload = {
                     request_id: requestId,
@@ -489,6 +542,7 @@
 
                 verifiedCustomerPhone = phone;
                 localStorage.setItem(CUSTOMER_PHONE_KEY, phone);
+                try { localStorage.removeItem('am_pending_order_request_v1'); } catch (_) {}
                 cart = [];
                 appliedVoucher = null;
                 const usePtsCb = document.getElementById('use-points-checkbox');
