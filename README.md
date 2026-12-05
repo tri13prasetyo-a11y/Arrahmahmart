@@ -33,4 +33,4 @@ No build framework is required for the current static application.
 4. Keep customer access by WhatsApp number as the current product behavior. Do not silently introduce OTP or change the customer flow.
 5. Do not merge to `main` or promote a production deployment until the release checklist is complete.
 
-See [Architecture](docs/ARCHITECTURE.md), [Development workflow](docs/DEVELOPMENT.md), [Database contract](docs/DATABASE-CONTRACT.md) and [Known issues](docs/KNOWN-ISSUES.md).
+See [Architecture](docs/ARCHITECTURE.md), [Development workflow](docs/DEVELOPMENT.md), [Database contract](docs/DATABASE-CONTRACT.md), [Transaction flow](docs/TRANSACTION-FLOW.md), [Known issues](docs/KNOWN-ISSUES.md), [Release checklist](docs/RELEASE-CHECKLIST.md) and [Security policy](SECURITY.md).
