@@ -11,6 +11,10 @@
 
 BEGIN;
 
+-- Add the store address field used by the existing admin settings form.
+ALTER TABLE public.store_settings
+  ADD COLUMN IF NOT EXISTS store_address text;
+
 -- ---------------------------------------------------------------------------
 -- 1. Keep a public-safe bundle item snapshot without exposing internal HPP data.
 -- The original bundles.items column is preserved for admin calculations/history.
@@ -122,7 +126,8 @@ ALTER VIEW public.public_vouchers SET (security_invoker = true);
 CREATE OR REPLACE VIEW public.public_store_settings AS
 SELECT
   id, store_name, tagline, logo_url, wa_admin, bank_accounts, point_value, created_at,
-  point_value_rupiah, point_min_spend, point_earn_amount, points_enabled
+  point_value_rupiah, point_min_spend, point_earn_amount, points_enabled,
+  store_address
 FROM public.store_settings;
 ALTER VIEW public.public_store_settings SET (security_invoker = true);
 
@@ -313,7 +318,7 @@ GRANT SELECT (id, code, name, discount_amount, min_spend, max_uses, used_count, 
   discount_type, discount_value, quota, is_active)
   ON public.vouchers TO anon;
 GRANT SELECT (id, store_name, tagline, logo_url, wa_admin, bank_accounts, point_value, created_at,
-  point_value_rupiah, point_min_spend, point_earn_amount, points_enabled)
+  point_value_rupiah, point_min_spend, point_earn_amount, points_enabled, store_address)
   ON public.store_settings TO anon;
 
 -- Simple public content tables contain only display-safe columns.
