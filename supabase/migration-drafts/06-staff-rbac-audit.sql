@@ -596,8 +596,10 @@ BEGIN
       FOR v_sub IN SELECT value FROM jsonb_array_elements(v_item->'items') LOOP
         v_product_id := v_sub->>'product_id';
         IF COALESCE(v_product_id,'') = '' THEN RAISE EXCEPTION 'ID produk isi bundling tidak ditemukan'; END IF;
-        v_sub_qty := CASE WHEN COALESCE(v_sub->>'qty','') ~ '^[1-9][0-9]{0,5}$'
-          THEN (v_sub->>'qty')::integer ELSE 1 END * v_qty;
+        IF COALESCE(v_sub->>'qty','') !~ '^[1-9][0-9]{0,5}$' THEN
+          RAISE EXCEPTION 'Jumlah item bundling tidak valid; pemulihan stok dihentikan';
+        END IF;
+        v_sub_qty := (v_sub->>'qty')::integer * v_qty;
         UPDATE public.products SET stock = COALESCE(stock,0) + v_sub_qty WHERE id::text = v_product_id;
         IF NOT FOUND THEN RAISE EXCEPTION 'Produk bundling % tidak ditemukan', v_product_id; END IF;
       END LOOP;
@@ -623,7 +625,10 @@ BEGIN
   END IF;
   v_alt := CASE WHEN v_normalized_phone LIKE '62%' THEN '0'||SUBSTRING(v_normalized_phone FROM 3) ELSE v_normalized_phone END;
 
-  IF v_points_delta <> 0 AND NULLIF(v_normalized_phone,'') IS NOT NULL THEN
+  IF v_points_delta <> 0 THEN
+    IF NULLIF(v_normalized_phone,'') IS NULL THEN
+      RAISE EXCEPTION 'Nomor pelanggan tidak tersedia untuk pemulihan poin; audit manual diperlukan';
+    END IF;
     PERFORM pg_advisory_xact_lock(hashtext(v_normalized_phone));
     SELECT phone INTO v_customer_key
       FROM public.customers
@@ -632,7 +637,10 @@ BEGIN
      LIMIT 1 FOR UPDATE;
 
     IF FOUND THEN
-      UPDATE public.customers SET points = GREATEST(0,COALESCE(points,0)+v_points_delta)
+      IF v_points_delta < 0 AND COALESCE((SELECT points FROM public.customers WHERE phone = v_customer_key),0) < ABS(v_points_delta) THEN
+        RAISE EXCEPTION 'Saldo poin pelanggan sudah terpakai. Pemulihan poin otomatis dihentikan agar saldo tidak berubah diam-diam.';
+      END IF;
+      UPDATE public.customers SET points = COALESCE(points,0)+v_points_delta
        WHERE phone = v_customer_key;
     ELSE
       IF v_points_delta < 0 THEN RAISE EXCEPTION 'Saldo pelanggan untuk pembalikan poin tidak ditemukan. Audit manual diperlukan.'; END IF;
