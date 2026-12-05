@@ -3,8 +3,21 @@
  * Keep this as a classic script until the gradual ES-module migration.
  */
 // ================= ROUTING & AUTH ADMIN =================
+        async function ensureAdminModules() {
+            const modules = [
+                '/assets/js/21-admin-dashboard-orders.js',
+                '/assets/js/22-admin-products.js',
+                '/assets/js/23-admin-promotions.js',
+                '/assets/js/24-admin-customers-reports-settings.js'
+            ];
+            for (const src of modules) {
+                await loadScriptOnce(src);
+            }
+        }
+
         async function enterPreviewAdminDemo() {
             if (!IS_PREVIEW_MODE) return;
+            await ensureAdminModules();
 
             const custView = document.getElementById('view-customer');
             const adminView = document.getElementById('view-admin');
@@ -147,7 +160,12 @@
                 if (custView) custView.classList.add('hidden');
                 if (adminView) adminView.classList.remove('hidden');
                 if (mobileBar) mobileBar.classList.add('hidden');
-                checkAdminAuthState();
+                ensureAdminModules()
+                    .then(() => checkAdminAuthState())
+                    .catch(error => {
+                        console.error('Admin modules failed to load:', error);
+                        showToast('Panel admin belum dapat dimuat. Periksa koneksi lalu coba lagi.', true);
+                    });
             } else {
                 document.body.classList.remove('preview-admin-demo');
                 if (custView) custView.classList.remove('hidden');
