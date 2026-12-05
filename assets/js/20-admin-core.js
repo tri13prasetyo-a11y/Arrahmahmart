@@ -175,6 +175,32 @@
             }
         }
 
+        function getDefaultAdminTab() {
+            if (hasStaffPermission('finance.read')) return 'overview';
+            if (hasStaffPermission('orders.read')) return 'orders';
+            if (hasStaffPermission('catalog.read')) return 'products';
+            if (hasStaffPermission('requests.manage')) return 'requests';
+            return 'security';
+        }
+
+        function applyStaffPermissionsToUI() {
+            document.querySelectorAll('[data-permission]').forEach(element => {
+                const permission = element.getAttribute('data-permission');
+                const allowed = permission === 'security.read'
+                    ? Boolean(isAdminLoggedIn)
+                    : hasStaffPermission(permission);
+                element.classList.toggle('hidden', !allowed);
+            });
+
+            const roleLabel = document.getElementById('admin-logged-role');
+            const roleNames = { owner: 'OWNER', manager: 'MANAJER', staff: 'STAF' };
+            if (roleLabel) {
+                roleLabel.textContent = currentStaffRole
+                    ? `${roleNames[currentStaffRole] || currentStaffRole.toUpperCase()} • ${currentAdminAal === 'aal2' ? 'MFA AKTIF' : 'MFA BELUM AKTIF'}`
+                    : 'Akun belum terdaftar';
+            }
+        }
+
         async function checkAdminAuthState() {
             if (!sbClient || IS_PREVIEW_MODE) return;
             const { data: sessionData, error: sessionError } = await sbClient.auth.getSession();
@@ -183,9 +209,30 @@
             const dashBox = document.getElementById('admin-dashboard-box');
             let adminAllowed = false;
 
+            currentStaffProfile = null;
+            currentStaffRole = null;
+            currentStaffPermissions = new Set();
+            currentAdminAal = 'aal1';
+
             if (user) {
-                const { data: adminResult, error: adminError } = await sbClient.rpc('is_admin');
-                adminAllowed = !adminError && adminResult === true;
+                const [adminResult, profileResult] = await Promise.all([
+                    sbClient.rpc('is_admin'),
+                    sbClient.from('admin_users')
+                        .select('user_id,role,display_name,is_active')
+                        .eq('user_id', user.id)
+                        .maybeSingle()
+                ]);
+
+                adminAllowed = !adminResult.error
+                    && adminResult.data === true
+                    && !profileResult.error
+                    && Boolean(profileResult.data?.is_active);
+
+                if (adminAllowed) {
+                    currentStaffProfile = profileResult.data;
+                    currentStaffRole = profileResult.data.role;
+                    currentStaffPermissions = new Set(STAFF_ROLE_PERMISSIONS[currentStaffRole] || []);
+                }
             }
 
             isAdminLoggedIn = adminAllowed;
@@ -195,16 +242,30 @@
                     dashBox.classList.remove('hidden');
                     dashBox.classList.add('grid');
                 }
+
                 const emailLabel = document.getElementById('admin-logged-email');
-                if (emailLabel) emailLabel.textContent = user.email || 'Admin';
+                if (emailLabel) emailLabel.textContent = currentStaffProfile.display_name || user.email || user.phone || 'Admin';
+
+                if (typeof refreshAdminSecurityState === 'function') {
+                    await refreshAdminSecurityState();
+                }
+                applyStaffPermissionsToUI();
+
+                let mfaChallengePending = false;
+                if (typeof beginAdminMfaChallenge === 'function') {
+                    mfaChallengePending = await beginAdminMfaChallenge();
+                }
+
                 await syncFromCloud(false);
+                switchAdminTab(mfaChallengePending || currentAdminAal !== 'aal2' ? 'security' : getDefaultAdminTab());
             } else {
                 if (loginBox) loginBox.classList.remove('hidden');
                 if (dashBox) {
                     dashBox.classList.add('hidden');
                     dashBox.classList.remove('grid');
                 }
-                if (user) showToast('Akun berhasil login, tetapi belum terdaftar sebagai admin toko.', true);
+                applyStaffPermissionsToUI();
+                if (user) showToast('Akun ini belum terdaftar sebagai staf aktif ArrahmahMart.', true);
             }
         }
 
@@ -240,7 +301,16 @@
         }
 
         function switchAdminTab(tabName) {
-            document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.add('hidden'));
+            if (!isAdminLoggedIn) return;
+            const panel = document.getElementById(`admin-tab-${tabName}`);
+            const permission = panel?.getAttribute('data-permission') || 'security.read';
+            const allowed = permission === 'security.read' || hasStaffPermission(permission);
+            if (!allowed) {
+                showToast('Akun Anda tidak memiliki izin untuk membuka menu tersebut. Aktifkan MFA jika diminta.', true);
+                tabName = getDefaultAdminTab();
+            }
+
+            document.querySelectorAll('.admin-tab-panel').forEach(item => item.classList.add('hidden'));
             const activePanel = document.getElementById(`admin-tab-${tabName}`);
             if (activePanel) activePanel.classList.remove('hidden');
 
@@ -248,15 +318,17 @@
                 btn.className = 'admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center justify-between';
             });
             const activeBtn = document.getElementById(`admin-nav-${tabName}`);
-            if (activeBtn) {
+            if (activeBtn && !activeBtn.classList.contains('hidden')) {
                 activeBtn.className = 'admin-nav-btn bg-orange-500 text-white font-bold px-3 py-2 rounded-xl text-left flex items-center justify-between';
             }
 
-            if (tabName === 'overview') renderOverviewDashboard();
-            if (tabName === 'orders') renderAdminOrders();
-            if (tabName === 'products') renderAdminProducts();
-            if (tabName === 'promos') renderAdminPromos();
-            if (tabName === 'customers') renderAdminCustomers();
-            if (tabName === 'requests') renderAdminRequests();
-            if (tabName === 'reports') renderAdminReports();
+            if (tabName === 'overview' && hasStaffPermission('finance.read')) renderOverviewDashboard();
+            if (tabName === 'orders' && hasStaffPermission('orders.read')) renderAdminOrders();
+            if (tabName === 'products' && hasStaffPermission('catalog.read')) renderAdminProducts();
+            if (tabName === 'promos' && hasStaffPermission('catalog.read')) renderAdminPromos();
+            if (tabName === 'customers' && hasStaffPermission('customers.read')) renderAdminCustomers();
+            if (tabName === 'requests' && hasStaffPermission('requests.manage')) renderAdminRequests();
+            if (tabName === 'reports' && hasStaffPermission('finance.read')) renderAdminReports();
+            if (tabName === 'staff' && hasStaffPermission('staff.manage') && typeof loadStaffMembers === 'function') loadStaffMembers();
+            if (tabName === 'security' && typeof refreshAdminSecurityState === 'function') refreshAdminSecurityState();
         }
