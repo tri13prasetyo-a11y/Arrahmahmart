@@ -185,6 +185,12 @@
                         <label class="font-semibold text-slate-700 block mb-1">Password</label>
                         <input type="password" id="admin-pass-input" required placeholder="••••••••" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:border-orange-500">
                     </div>
+                    <div id="admin-login-mfa-panel" class="hidden rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-2">
+                        <p class="font-bold text-sky-900">Verifikasi dua langkah</p>
+                        <p class="text-[10px] text-sky-800">Masukkan kode 6 digit dari aplikasi Authenticator Anda.</p>
+                        <input type="text" id="admin-login-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full border border-sky-200 rounded-xl px-3 py-2 text-center tracking-[0.35em] font-bold">
+                        <button type="button" onclick="verifyAdminLoginMfa()" id="admin-login-mfa-btn" class="w-full bg-sky-700 hover:bg-sky-800 text-white font-bold py-2 rounded-xl">Verifikasi &amp; Lanjutkan</button>
+                    </div>
                     <button type="submit" id="admin-login-btn" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl shadow-xs transition">
                         Masuk ke Dashboard Admin
                     </button>
@@ -199,38 +205,45 @@
                 <!-- SIDEBAR NAVIGASI ADMIN -->
                 <aside class="lg:col-span-3 admin-sidebar-bg text-white rounded-2xl p-3.5 shadow-sm space-y-3 lg:sticky lg:top-16">
                     <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-                        <div>
+                        <div class="min-w-0">
                             <p class="text-[10px] text-orange-300 font-bold uppercase tracking-wider">Admin Panel</p>
                             <h3 id="admin-logged-email" class="text-xs font-bold truncate max-w-[180px]">admin@toko</h3>
+                            <span id="admin-logged-role" class="inline-flex mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-orange-100">Memeriksa peran...</span>
                         </div>
                         <button type="button" onclick="window.location.hash='#customer'" class="bg-white/10 hover:bg-white/20 text-[10px] px-2.5 py-1 rounded-lg font-semibold">Toko ↗</button>
                     </div>
 
                     <nav class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5 text-xs">
-                        <button type="button" onclick="switchAdminTab('overview')" id="admin-nav-overview" class="admin-nav-btn bg-orange-500 text-white font-bold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('overview')" data-permission="finance.read" id="admin-nav-overview" class="admin-nav-btn bg-orange-500 text-white font-bold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>📊</span><span>Ringkasan</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('orders')" id="admin-nav-orders" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center justify-between">
+                        <button type="button" onclick="switchAdminTab('orders')" data-permission="orders.read" id="admin-nav-orders" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center justify-between">
                             <span class="flex items-center gap-2"><span>🧾</span><span>Pesanan</span></span>
                             <span id="admin-pending-badge" class="bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('products')" id="admin-nav-products" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('products')" data-permission="catalog.read" id="admin-nav-products" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>📦</span><span>Produk &amp; Stok</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('promos')" id="admin-nav-promos" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('promos')" data-permission="catalog.read" id="admin-nav-promos" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>🎁</span><span>Promo &amp; Poin</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('customers')" id="admin-nav-customers" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('customers')" data-permission="customers.read" id="admin-nav-customers" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>👥</span><span>Pelanggan</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('requests')" id="admin-nav-requests" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('requests')" data-permission="requests.manage" id="admin-nav-requests" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>📝</span><span>Request Produk</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('reports')" id="admin-nav-reports" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('reports')" data-permission="finance.read" id="admin-nav-reports" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>💰</span><span>Laporan</span>
                         </button>
-                        <button type="button" onclick="switchAdminTab('settings')" id="admin-nav-settings" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('settings')" data-permission="settings.manage" id="admin-nav-settings" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
                             <span>⚙️</span><span>Profil Toko</span>
+                        </button>
+                        <button type="button" onclick="switchAdminTab('security')" data-permission="security.read" id="admin-nav-security" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                            <span>🛡️</span><span>Keamanan Akun</span>
+                        </button>
+                        <button type="button" onclick="switchAdminTab('staff')" data-permission="staff.manage" id="admin-nav-staff" class="admin-nav-btn bg-white/5 hover:bg-white/10 text-slate-200 font-semibold px-3 py-2 rounded-xl text-left flex items-center gap-2">
+                            <span>👤</span><span>Kelola Staf</span>
                         </button>
                     </nav>
 
@@ -248,7 +261,7 @@
                 <!-- AREA KONTEN TAB ADMIN -->
                 <div class="lg:col-span-9 space-y-4">
                     <!-- TAB 1: RINGKASAN / OVERVIEW -->
-                    <div id="admin-tab-overview" class="admin-tab-panel space-y-4">
+                    <div data-permission="finance.read" id="admin-tab-overview" class="admin-tab-panel space-y-4">
                         <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
                             <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-2xs">
                                 <p class="text-[11px] text-slate-500 font-semibold">Omzet Bersih (Lunas)</p>
@@ -295,7 +308,7 @@
                     </div>
 
                     <!-- TAB 2: PESANAN MASUK -->
-                    <div id="admin-tab-orders" class="admin-tab-panel hidden space-y-3">
+                    <div data-permission="orders.read" id="admin-tab-orders" class="admin-tab-panel hidden space-y-3">
                         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs flex flex-wrap items-center justify-between gap-2">
                             <h3 class="font-extrabold text-sm text-slate-800">🧾 Manajemen Pesanan Masuk</h3>
                             <div class="flex flex-wrap gap-1.5 text-xs">
@@ -314,7 +327,7 @@
                     </div>
 
                     <!-- TAB 3: PRODUK & STOK -->
-                    <div id="admin-tab-products" class="admin-tab-panel hidden space-y-4">
+                    <div data-permission="catalog.read" id="admin-tab-products" class="admin-tab-panel hidden space-y-4">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3 text-xs">
                             <div class="flex items-center justify-between">
                                 <h3 id="product-form-title" class="font-extrabold text-sm text-slate-800">➕ Tambah Produk Baru</h3>
@@ -399,7 +412,7 @@
                     </div>
 
                     <!-- TAB 4: PROMO & POIN -->
-                    <div id="admin-tab-promos" class="admin-tab-panel hidden space-y-4 text-xs">
+                    <div data-permission="catalog.read" id="admin-tab-promos" class="admin-tab-panel hidden space-y-4 text-xs">
                         <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs flex flex-wrap items-center justify-between gap-2">
                             <span class="font-extrabold text-sm text-slate-800">🎁 Pengaturan Promo &amp; Loyalitas</span>
                             <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -522,7 +535,7 @@
                     </div>
 
                     <!-- TAB 5: PELANGGAN & POIN (DENGAN TOMBOL WA) -->
-                    <div id="admin-tab-customers" class="admin-tab-panel hidden space-y-3 text-xs">
+                    <div data-permission="customers.read" id="admin-tab-customers" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="font-extrabold text-sm text-slate-800">👥 Data Pelanggan &amp; Poin</h3>
@@ -536,7 +549,7 @@
                     </div>
 
                     <!-- TAB 6: REQUEST PRODUK -->
-                    <div id="admin-tab-requests" class="admin-tab-panel hidden space-y-3 text-xs">
+                    <div data-permission="requests.manage" id="admin-tab-requests" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs">
                             <h3 class="font-extrabold text-sm text-slate-800">📝 Daftar Request Produk dari Pelanggan</h3>
                         </div>
@@ -544,7 +557,7 @@
                     </div>
 
                     <!-- TAB 7: LAPORAN KEUANGAN -->
-                    <div id="admin-tab-reports" class="admin-tab-panel hidden space-y-3 text-xs">
+                    <div data-permission="finance.read" id="admin-tab-reports" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h3 class="font-extrabold text-sm text-slate-800">💰 Laporan Keuangan &amp; Pelunasan</h3>
@@ -577,7 +590,7 @@
                     </div>
 
                     <!-- TAB 8: PROFIL TOKO -->
-                    <div id="admin-tab-settings" class="admin-tab-panel hidden space-y-3 text-xs">
+                    <div data-permission="settings.manage" id="admin-tab-settings" class="admin-tab-panel hidden space-y-3 text-xs">
                         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs space-y-3">
                             <h3 class="font-extrabold text-sm text-slate-800">⚙️ Pengaturan Profil, Logo, Rekening &amp; Keamanan Toko</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -605,17 +618,70 @@
                                     <label class="font-semibold text-slate-600 block mb-1">Atau Upload Logo Toko (Otomatis Kompres)</label>
                                     <input type="file" id="set-store-logo-file" accept="image/*" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] bg-slate-50">
                                 </div>
-                                <div class="sm:col-span-2 bg-rose-50/70 border border-rose-200/80 p-3 rounded-xl space-y-1">
-                                    <label class="font-bold text-rose-900 block">🔐 Kode Otorisasi Hapus Transaksi (PIN Admin)</label>
-                                    <input type="text" id="set-delete-auth-code" placeholder="Masukkan kode rahasia untuk hapus pesanan/laporan (contoh: 123456)" class="w-full border border-rose-200 bg-white rounded-xl px-3 py-2 outline-none focus:border-rose-500">
-                                    <p class="text-[10px] text-rose-700">Kode ini wajib dimasukkan setiap kali menghapus transaksi di daftar Pesanan maupun Laporan (stok produk, kuota voucher &amp; poin otomatis dikembalikan).</p>
-                                </div>
                                 <div class="sm:col-span-2">
                                     <label class="font-semibold text-slate-600 block mb-1">Daftar Rekening Pembayaran (1 baris 1 rekening, otomatis tampil di Checkout)</label>
                                     <textarea id="set-bank-accounts" rows="3" placeholder="Transfer BSI - 7199953748 a.n ArrahmahMart&#10;Transfer Mandiri - 1400012345678 a.n ArrahmahMart" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
                                 </div>
                             </div>
                             <button type="button" onclick="saveStoreSettings()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-2 rounded-xl">💾 Simpan Pengaturan Toko</button>
+                        </div>
+                    </div>
+
+                    <!-- KEAMANAN AKUN ADMIN -->
+                    <div id="admin-tab-security" data-permission="security.read" class="admin-tab-panel hidden space-y-3 text-xs">
+                        <div class="bg-white p-4 rounded-2xl border border-orange-100 shadow-2xs space-y-3">
+                            <div>
+                                <h3 class="font-extrabold text-sm text-slate-800">🛡️ Keamanan Akun &amp; Verifikasi Dua Langkah</h3>
+                                <p class="text-[11px] text-slate-500 mt-1">Lindungi akun dengan aplikasi Authenticator. Setiap perubahan data penting memerlukan verifikasi MFA.</p>
+                            </div>
+                            <div id="admin-mfa-status" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">Memeriksa status keamanan akun...</div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="startAdminMfaEnrollment()" id="admin-mfa-start-btn" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-2 rounded-xl">Aktifkan Authenticator</button>
+                                <button type="button" onclick="refreshAdminSecurityState()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl">Periksa Status</button>
+                            </div>
+                            <div id="admin-mfa-enroll-panel" class="hidden border border-sky-200 bg-sky-50 rounded-2xl p-3 space-y-2">
+                                <p class="font-bold text-sky-900">1. Pindai QR dengan Google Authenticator, Microsoft Authenticator atau 1Password</p>
+                                <img id="admin-mfa-qr" alt="QR code Authenticator ArrahmahMart" class="mx-auto max-w-[190px] bg-white rounded-xl p-2">
+                                <p class="text-[10px] text-sky-800">Jika QR tidak dapat dipindai, gunakan kunci manual berikut:</p>
+                                <code id="admin-mfa-secret" class="block break-all rounded-lg bg-white border border-sky-100 p-2 font-bold select-all"></code>
+                                <p class="font-bold text-sky-900 pt-2">2. Masukkan kode 6 digit dari aplikasi Authenticator</p>
+                                <input type="text" id="admin-mfa-enroll-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full border border-sky-200 rounded-xl px-3 py-2 text-center tracking-[0.35em] font-bold">
+                                <button type="button" onclick="verifyAdminMfaEnrollment()" id="admin-mfa-verify-btn" class="w-full bg-sky-700 hover:bg-sky-800 text-white font-bold py-2.5 rounded-xl">Verifikasi &amp; Aktifkan MFA</button>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[10px] text-slate-600 space-y-1">
+                                <p class="font-bold text-slate-800">Aturan keamanan</p>
+                                <p>• Jangan berbagi akun atau kode OTP.</p>
+                                <p>• Gunakan password unik minimal 12 karakter.</p>
+                                <p>• Logout dari perangkat bersama setelah selesai.</p>
+                                <p>• Akun staf yang dinonaktifkan langsung kehilangan akses database.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MANAJEMEN AKUN STAF (OWNER) -->
+                    <div id="admin-tab-staff" data-permission="staff.manage" class="admin-tab-panel hidden space-y-3 text-xs">
+                        <div class="bg-white p-4 rounded-2xl border border-orange-100 shadow-2xs space-y-3">
+                            <div>
+                                <h3 class="font-extrabold text-sm text-slate-800">👥 Manajemen Akun Staf</h3>
+                                <p class="text-[11px] text-slate-500 mt-1">Undang staf dengan email masing-masing. Hak akses dipaksakan oleh Supabase RLS, bukan sekadar tampilan menu.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input id="staff-invite-name" type="text" maxlength="80" placeholder="Nama staf" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                <input id="staff-invite-email" type="email" maxlength="180" placeholder="Email staf" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+                                <select id="staff-invite-role" class="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white">
+                                    <option value="staff">Staf — produk &amp; promo</option>
+                                    <option value="manager">Manajer — operasional</option>
+                                </select>
+                                <button type="button" onclick="inviteStaffMember()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-2 rounded-xl">Kirim Undangan</button>
+                            </div>
+                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-900">Staf tidak dapat melihat laporan keuangan, mengelola akun, membaca data pelanggan atau menghapus transaksi. Manajer dapat mengelola operasional pesanan dan pelanggan, tetapi tidak dapat mengakses laporan keuangan atau hak pemilik.</div>
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-extrabold text-slate-800">Daftar akun</h4>
+                                <button type="button" onclick="loadStaffMembers()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg">Muat ulang</button>
+                            </div>
+                            <div id="admin-staff-list" class="space-y-2">
+                                <p class="text-slate-400">Daftar akun staf akan dimuat setelah migrasi keamanan diterapkan.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -691,7 +757,7 @@
                     <h4 class="font-extrabold text-xs text-slate-800">📋 Data Pemesan &amp; Pengiriman</h4>
                     <div class="flex gap-1.5">
                         <input type="tel" id="order-phone" placeholder="No. WhatsApp (0812...)" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
-                        <button type="button" onclick="sendCustomerOtp()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2 rounded-xl shrink-0">Cek Poin</button>
+                        <button type="button" onclick="sendCustomerOtp()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2 rounded-xl shrink-0">Verifikasi WA</button>
                     </div>
                     <input type="text" id="order-name" placeholder="Nama Lengkap Pemesan *" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500">
                     <textarea id="order-address" rows="2" placeholder="Alamat Lengkap Pengiriman / Patokan Rumah *" class="w-full border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-orange-500"></textarea>
@@ -710,20 +776,27 @@
         </div>
     </div>
 
-    <!-- MODAL INPUT / UBAH NOMOR WA PELANGGAN (RAMAH MOBILE & WEBVIEW) -->
+    <!-- VERIFIKASI NOMOR WHATSAPP PELANGGAN DENGAN OTP -->
     <div id="customer-phone-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden text-xs">
             <div class="px-4 py-3.5 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
-                <h3 class="font-extrabold text-sm text-amber-950">📱 Nomor WhatsApp Pelanggan</h3>
+                <h3 class="font-extrabold text-sm text-amber-950">🔐 Verifikasi WhatsApp</h3>
                 <button type="button" onclick="closeCustomerPhoneModal()" class="w-7 h-7 rounded-full bg-white text-slate-500 font-bold">✕</button>
             </div>
             <div class="p-4 space-y-3">
-                <p class="text-slate-600">Masukkan nomor WhatsApp Anda untuk mengecek saldo poin belanja dan riwayat pesanan.</p>
-                <input type="tel" id="modal-customer-phone-input" placeholder="Contoh: 081234567890" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-orange-500">
+                <p class="text-slate-600">Kami akan mengirim kode OTP ke WhatsApp Anda. Riwayat belanja dan saldo poin hanya dapat dibuka setelah nomor berhasil diverifikasi.</p>
+                <input type="tel" id="modal-customer-phone-input" autocomplete="tel" placeholder="Contoh: 081234567890" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-orange-500">
+                <div id="customer-otp-step" class="hidden space-y-2">
+                    <label for="customer-otp-code" class="font-bold text-slate-700">Kode OTP 6 digit</label>
+                    <input type="text" id="customer-otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full border border-orange-200 rounded-xl px-3 py-2.5 text-center tracking-[0.4em] text-lg font-extrabold">
+                    <button type="button" onclick="verifyCustomerOtp()" id="customer-otp-verify-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl">Verifikasi nomor</button>
+                    <button type="button" onclick="submitCustomerPhoneModal()" class="w-full text-orange-700 font-bold py-2">Kirim ulang kode</button>
+                </div>
                 <div class="flex gap-2">
                     <button type="button" onclick="closeCustomerPhoneModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl">Batal</button>
-                    <button type="button" onclick="submitCustomerPhoneModal()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl">Simpan &amp; Cek Poin</button>
+                    <button type="button" onclick="submitCustomerPhoneModal()" id="customer-otp-send-btn" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl">Kirim kode OTP</button>
                 </div>
+                <p class="text-[10px] text-slate-400">OTP memerlukan Phone Auth dan provider WhatsApp Twilio/Twilio Verify yang aktif di Supabase.</p>
             </div>
         </div>
     </div>
