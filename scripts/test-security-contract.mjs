@@ -10,6 +10,7 @@ const staffUi = fs.readFileSync('assets/js/27-admin-staff.js', 'utf8');
 const securityUi = fs.readFileSync('assets/js/26-admin-security.js', 'utf8');
 const customerUi = fs.readFileSync('assets/js/10-customer-session.js', 'utf8');
 const financeColumns = fs.readFileSync('supabase/migration-drafts/08-finance-column-protection.sql', 'utf8');
+const finalPolicies = fs.readFileSync('supabase/migration-drafts/09-final-policy-allowlist.sql', 'utf8');
 
 for (const role of ['owner', 'manager', 'staff']) {
   assert.ok(rbac.includes(`v_role = '${role}'`), `RBAC permission matrix is missing ${role}.`);
@@ -41,5 +42,7 @@ assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.products FROM a
 assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.orders FROM authenticated'), 'Operational roles must not directly read finance snapshot columns.');
 assert.ok(financeColumns.includes('private.get_owner_finance_orders_impl') && financeColumns.includes('SECURITY INVOKER'), 'Owner finance data must be returned through private MFA-gated implementation wrappers.');
 assert.ok(financeColumns.includes('items_public'), 'Bundle reads must use the HPP-free public item projection.');
+assert.ok(finalPolicies.includes('DROP POLICY') && finalPolicies.includes('pg_policy'), 'Final migration must remove all legacy permissive policy overlaps before creating its allow-list.');
+assert.ok(finalPolicies.includes('customers_admin_read') && finalPolicies.includes('orders_admin_read'), 'Final RLS allow-list must protect customer and order reads.');
 
 console.log('Security contract passed: role matrix, AAL2 gates, customer OTP, protected staff Edge Function, audit metadata and RPC revocations.');
