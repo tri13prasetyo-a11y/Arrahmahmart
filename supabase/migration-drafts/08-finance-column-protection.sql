@@ -193,9 +193,9 @@ LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT * FROM private.get_owner_finance_orders_impl();
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_owner_product_costs()
 RETURNS TABLE (product_id bigint, hpp bigint)
@@ -203,18 +203,18 @@ LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT * FROM private.get_owner_product_costs_impl();
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.set_product_hpp(p_product_id bigint, p_hpp bigint)
 RETURNS jsonb
 LANGUAGE sql
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT private.set_product_hpp_impl(p_product_id, p_hpp);
-$;
+$$;
 
 REVOKE ALL ON FUNCTION private.get_owner_finance_orders_impl() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.get_owner_product_costs_impl() FROM PUBLIC, anon, authenticated;
