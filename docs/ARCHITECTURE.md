@@ -18,14 +18,17 @@ The application is intentionally being modularized without a full UI rewrite. Th
 | 22 | `assets/js/22-admin-products.js` | Product CRUD and spreadsheet import/export — lazy-loaded |
 | 23 | `assets/js/23-admin-promotions.js` | Voucher, bundle and tebus murah administration — lazy-loaded |
 | 24 | `assets/js/24-admin-customers-reports-settings.js` | Customers, reports and store settings — lazy-loaded |
+| 25 | `assets/js/25-admin-finance.js` | Shared finance calculations — lazy-loaded |
+| 26 | `assets/js/26-admin-security.js` | Admin TOTP MFA enrollment and AAL2 verification — lazy-loaded |
+| 27 | `assets/js/27-admin-staff.js` | Owner-only staff management UI — lazy-loaded |
 | 90 | `assets/js/90-bootstrap.js` | Event registration and application startup |
 
-The customer/core scripts (00, 10–13, 20 and 90) are classic scripts loaded with `defer` in dependency order. Admin feature modules (21–24) are loaded sequentially only after the admin route is opened. The current app uses shared top-level state and global handler functions because the existing HTML contains inline event handlers. Do not add a second declaration of a shared top-level `const` or `let`. A later migration to ES modules should be incremental and must expose only required UI handlers on `window`.
+The customer/core scripts (00, 10–13, 20 and 90) are classic scripts loaded with `defer` in dependency order. Admin feature modules (21–27) are loaded sequentially only after the admin route is opened. The current app uses shared top-level state and global handler functions because the existing HTML contains inline event handlers. Do not add a second declaration of a shared top-level `const` or `let`. A later migration to ES modules should be incremental and must expose only required UI handlers on `window`.
 
 ## Feature change rules
 
 - Put new customer behavior in the relevant `10–13` file.
-- Put new admin behavior in the relevant `20–24` file.
+- Put new admin behavior in the relevant `20–27` file.
 - Keep shared configuration, reusable formatting, data synchronization and cross-feature state in `00-core.js`.
 - Keep startup/listener registration in `90-bootstrap.js` only.
 - Keep CSS additions in `assets/css/app.css`; avoid adding new inline style blocks.
@@ -37,8 +40,8 @@ The customer/core scripts (00, 10–13, 20 and 90) are classic scripts loaded wi
 - Supabase is the source of truth for products, stock, orders, customers, points, vouchers and store settings.
 - Browser calculations are for display only. The database transaction must validate prices, stock, vouchers and points before committing an order.
 - Public browser code may contain only the Supabase URL and publishable key. Never expose service-role keys, passwords or secret tokens.
-- Customer history and points currently use the existing WhatsApp-number flow. This is a product constraint, not strong identity verification; see [Known issues](KNOWN-ISSUES.md).
-- Admin access must require a valid Supabase Auth session and membership in `public.admin_users`; an authenticated session alone is not admin authorization.
+- Customer history and points in the new branch require a verified WhatsApp Phone Auth session; the old phone-number-only RPCs are revoked by migration 07.
+- Admin access requires a valid Supabase Auth session, an active `public.admin_users` row, a role-specific permission and AAL2 for sensitive operations. RLS and column grants enforce this even if UI controls are forced.
 
 ## Environments
 
