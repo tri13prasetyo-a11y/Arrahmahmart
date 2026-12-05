@@ -205,21 +205,20 @@
 
         async function deleteOrderWithAuth(orderId, orderCode) {
             if (blockPreviewWrite('Penghapusan transaksi')) return;
-            const inputCode = prompt(`⚠️ HAPUS TRANSAKSI #${orderCode}\nStok dan kuota voucher transaksi akan dipulihkan bila belum pernah dibatalkan.\n\nMasukkan Kode Otorisasi Penghapusan:`);
-            if (inputCode === null) return;
-            if (!inputCode.trim()) {
-                showToast('Kode otorisasi wajib diisi.', true);
+            if (!hasStaffPermission('orders.delete')) {
+                showToast('Hanya owner dengan MFA aktif yang dapat menghapus transaksi.', true);
                 return;
             }
+            const confirmed = confirm(`Hapus transaksi #${orderCode}? Pesanan akan dibatalkan dan aset dipulihkan sebelum data dihapus. Tindakan ini tidak dapat dibatalkan.`);
+            if (!confirmed) return;
             try {
                 const { error } = await sbClient.rpc('delete_order_with_restore', {
-                    p_order_id: String(orderId),
-                    p_auth_code: inputCode.trim()
+                    p_order_id: String(orderId)
                 });
                 if (error) throw error;
                 showToast(`Transaksi #${orderCode} dihapus.`);
                 await syncFromCloud(false);
             } catch (err) {
-                showToast(err.message || 'Kode otorisasi salah atau gagal menghapus transaksi.', true);
+                showToast(err.message || 'Gagal menghapus transaksi.', true);
             }
         }
