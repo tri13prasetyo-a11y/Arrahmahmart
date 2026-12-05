@@ -4,7 +4,12 @@
  */
 // ================= KELOLA PROMO ADMIN (VOUCHER, BUNDLING, TEBUS MURAH) =================
         function renderAdminPromos() {
-            const prodOpts = products.map(p => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (Modal: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')} | Jual: Rp ${Number(p.price).toLocaleString('id-ID')})</option>`).join('');
+            const prodOpts = products.map(p => {
+                const costLabel = hasStaffPermission('finance.read')
+                    ? `Modal: Rp ${Number(p.hpp || 0).toLocaleString('id-ID')} | `
+                    : '';
+                return `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)} (${costLabel}Jual: Rp ${Number(p.price).toLocaleString('id-ID')})</option>`;
+            }).join('');
             const bSelect = document.getElementById('b-item-prod-select');
             const tmSelect = document.getElementById('tm-prod-select');
             if (bSelect) bSelect.innerHTML = prodOpts;
@@ -20,7 +25,7 @@
                         </div>
                         <div class="flex gap-1.5 shrink-0">
                             <button type="button" onclick="startEditVoucher('${escapeHtml(String(v.id))}')" class="text-sky-700 font-bold">Edit</button>
-                            <button type="button" onclick="deleteVoucherSupabase('${escapeHtml(String(v.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                            ${hasStaffPermission('promotions.delete') ? `<button type="button" onclick="deleteVoucherSupabase('${escapeHtml(String(v.id))}')" class="text-rose-600 font-bold">Hapus</button>` : ''}
                         </div>
                     </div>
                 `).join('');
@@ -39,7 +44,7 @@
                             </div>
                             <div class="flex gap-1.5 shrink-0">
                                 <button type="button" onclick="startEditBundle('${escapeHtml(String(b.id))}')" class="text-sky-700 font-bold">Edit</button>
-                                <button type="button" onclick="deleteBundleSupabase('${escapeHtml(String(b.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                                ${hasStaffPermission('promotions.delete') ? `<button type="button" onclick="deleteBundleSupabase('${escapeHtml(String(b.id))}')" class="text-rose-600 font-bold">Hapus</button>` : ''}
                             </div>
                         </div>
                     `;
@@ -56,7 +61,7 @@
                         </div>
                         <div class="flex gap-1.5 shrink-0">
                             <button type="button" onclick="startEditTebus('${escapeHtml(String(tm.id))}')" class="text-sky-700 font-bold">Edit</button>
-                            <button type="button" onclick="deleteTebusSupabase('${escapeHtml(String(tm.id))}')" class="text-rose-600 font-bold">Hapus</button>
+                            ${hasStaffPermission('promotions.delete') ? `<button type="button" onclick="deleteTebusSupabase('${escapeHtml(String(tm.id))}')" class="text-rose-600 font-bold">Hapus</button>` : ''}
                         </div>
                     </div>
                 `).join('');
@@ -253,7 +258,8 @@
             let image_url = existing?.image_url || '';
             if (fileInput) image_url = await compressImageFile(fileInput, 420, 0.68);
 
-            const payload = { name, bundle_price, items: bundleDraftItems, image_url, is_active: true };
+            const safeItems = bundleDraftItems.map(({ hpp, cost, total_hpp, ...item }) => item);
+            const payload = { name, bundle_price, items: safeItems, image_url, is_active: true };
             const { error } = editId
                 ? await sbClient.from('bundles').update(payload).eq('id', editId)
                 : await sbClient.from('bundles').insert([payload]);
