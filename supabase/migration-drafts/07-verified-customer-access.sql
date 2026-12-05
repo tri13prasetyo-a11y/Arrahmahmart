@@ -73,7 +73,27 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.get_my_customer_orders()
-RETURNS SETOF public.orders
+RETURNS TABLE (
+  id text,
+  order_code text,
+  created_at timestamptz,
+  status text,
+  payment_status text,
+  customer_name text,
+  customer_phone text,
+  customer_address text,
+  shipping_method text,
+  payment_method text,
+  items_summary text,
+  subtotal bigint,
+  discount_amount numeric,
+  voucher_discount bigint,
+  points_discount bigint,
+  points_used integer,
+  points_earned integer,
+  total_amount bigint,
+  note text
+)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -109,11 +129,30 @@ BEGIN
   END;
 
   RETURN QUERY
-  SELECT o.*
-    FROM public.orders o
-   WHERE regexp_replace(COALESCE(o.customer_phone, ''), '\D', '', 'g') IN (v_phone, v_alt)
-   ORDER BY o.created_at DESC
-   LIMIT 30;
+  SELECT
+    o.id,
+    o.order_code,
+    o.created_at,
+    o.status,
+    o.payment_status,
+    o.customer_name,
+    o.customer_phone,
+    o.customer_address,
+    o.shipping_method,
+    o.payment_method,
+    o.items_summary,
+    o.subtotal,
+    o.discount_amount,
+    o.voucher_discount,
+    o.points_discount,
+    o.points_used,
+    o.points_earned,
+    o.total_amount,
+    o.note
+  FROM public.orders o
+  WHERE regexp_replace(COALESCE(o.customer_phone, ''), '\D', '', 'g') IN (v_phone, v_alt)
+  ORDER BY o.created_at DESC
+  LIMIT 30;
 END;
 $$;
 
