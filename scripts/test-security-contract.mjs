@@ -9,6 +9,7 @@ const edge = fs.readFileSync('supabase/functions/manage-staff/index.ts', 'utf8')
 const staffUi = fs.readFileSync('assets/js/27-admin-staff.js', 'utf8');
 const securityUi = fs.readFileSync('assets/js/26-admin-security.js', 'utf8');
 const customerUi = fs.readFileSync('assets/js/10-customer-session.js', 'utf8');
+const financeColumns = fs.readFileSync('supabase/migration-drafts/08-finance-column-protection.sql', 'utf8');
 
 for (const role of ['owner', 'manager', 'staff']) {
   assert.ok(rbac.includes(`v_role = '${role}'`), `RBAC permission matrix is missing ${role}.`);
@@ -36,5 +37,9 @@ assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service key must exist on
 assert.ok(!staffUi.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Staff browser UI must never contain a service key.');
 assert.ok(securityUi.includes('mfa.enroll') && securityUi.includes('mfa.verify'), 'TOTP enrollment and verification UI must exist.');
 assert.ok(customerUi.includes('signInWithOtp') && customerUi.includes('verifyOtp'), 'Customer OTP flow must be real, not localStorage-only.');
+assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.products FROM authenticated'), 'Operational roles must not directly read product HPP.');
+assert.ok(financeColumns.includes('REVOKE SELECT ON TABLE public.orders FROM authenticated'), 'Operational roles must not directly read finance snapshot columns.');
+assert.ok(financeColumns.includes('private.get_owner_finance_orders_impl') && financeColumns.includes('SECURITY INVOKER'), 'Owner finance data must be returned through private MFA-gated implementation wrappers.');
+assert.ok(financeColumns.includes('items_public'), 'Bundle reads must use the HPP-free public item projection.');
 
 console.log('Security contract passed: role matrix, AAL2 gates, customer OTP, protected staff Edge Function, audit metadata and RPC revocations.');
