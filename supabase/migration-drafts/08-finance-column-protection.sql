@@ -94,7 +94,7 @@ GRANT SELECT (
   discount_amount, voucher_code, note
 ) ON public.orders TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_owner_finance_orders()
+CREATE OR REPLACE FUNCTION private.get_owner_finance_orders_impl()
 RETURNS TABLE (
   order_id text,
   total_hpp bigint,
@@ -118,7 +118,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_owner_product_costs()
+CREATE OR REPLACE FUNCTION private.get_owner_product_costs_impl()
 RETURNS TABLE (product_id bigint, hpp bigint)
 LANGUAGE plpgsql
 STABLE
@@ -134,7 +134,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.set_product_hpp(p_product_id bigint, p_hpp bigint)
+CREATE OR REPLACE FUNCTION private.set_product_hpp_impl(p_product_id bigint, p_hpp bigint)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -155,6 +155,48 @@ BEGIN
 END;
 $$;
 
+-- Public RPCs are SECURITY INVOKER wrappers. Owner checks and sensitive
+-- table access live in the non-exposed private schema.
+CREATE OR REPLACE FUNCTION public.get_owner_finance_orders()
+RETURNS TABLE (
+  order_id text,
+  total_hpp bigint,
+  finance_snapshot_version smallint,
+  net_profit bigint
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT * FROM private.get_owner_finance_orders_impl();
+$;
+
+CREATE OR REPLACE FUNCTION public.get_owner_product_costs()
+RETURNS TABLE (product_id bigint, hpp bigint)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT * FROM private.get_owner_product_costs_impl();
+$;
+
+CREATE OR REPLACE FUNCTION public.set_product_hpp(p_product_id bigint, p_hpp bigint)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT private.set_product_hpp_impl(p_product_id, p_hpp);
+$;
+
+REVOKE ALL ON FUNCTION private.get_owner_finance_orders_impl() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.get_owner_product_costs_impl() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.set_product_hpp_impl(bigint,bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.get_owner_finance_orders_impl() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.get_owner_product_costs_impl() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.set_product_hpp_impl(bigint,bigint) TO authenticated;
 REVOKE ALL ON FUNCTION public.get_owner_finance_orders() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_owner_product_costs() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.set_product_hpp(bigint,bigint) FROM PUBLIC, anon, authenticated;
