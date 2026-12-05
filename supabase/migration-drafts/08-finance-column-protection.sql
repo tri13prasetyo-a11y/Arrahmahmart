@@ -115,7 +115,7 @@ GRANT SELECT (
   final_total, shipping, payment, status, paid_date, checkout_discount, order_time,
   created_at, request_id, order_code, customer_name, customer_phone,
   customer_address, shipping_method, payment_method, items_summary,
-  voucher_discount, points_discount, total_amount, payment_status,
+  voucher_discount, points_discount, points_earned, total_amount, payment_status,
   discount_amount, voucher_code, note
 ) ON public.orders TO authenticated;
 
