@@ -471,7 +471,7 @@ BEGIN
     RAISE EXCEPTION 'Akses ditolak. Verifikasi MFA dan hak akses pesanan diperlukan.';
   END IF;
 
-  IF p_status NOT IN ('Menunggu Konfirmasi','Diproses','Dikirim','Selesai','Dibatalkan') THEN
+  IF p_status IS NULL OR p_status NOT IN ('Menunggu Konfirmasi','Diproses','Dikirim','Selesai','Dibatalkan') THEN
     RAISE EXCEPTION 'Status pesanan tidak dikenal';
   END IF;
 
@@ -583,8 +583,272 @@ BEGIN
     IF jsonb_typeof(v_item) <> 'object' THEN
       RAISE EXCEPTION 'Format item pesanan tidak valid; pemulihan stok dihentikan';
     END IF;
-    v_qty := CASE WHEN COALESCE(v_item->>'qty','') ~ '^[1-9][0-9]{0,5}$'
-      THEN (v_item->>'qty')::integer ELSE 1 END;
+    IF COALESCE(v_item->>'qty','') !~ '^[1-9][0-9]{0,5}
+
+    IF COALESCE(v_item->>'type', CASE WHEN v_item ? 'productId' OR v_item ? 'product_id' THEN 'product' ELSE '' END) IN ('product','tebus') THEN
+      v_product_id := COALESCE(v_item->>'productId', v_item->>'product_id');
+      IF COALESCE(v_product_id,'') = '' THEN RAISE EXCEPTION 'ID produk pada pesanan tidak ditemukan'; END IF;
+      UPDATE public.products SET stock = COALESCE(stock,0) + v_qty WHERE id::text = v_product_id;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Produk % tidak ditemukan; pemulihan stok dihentikan', v_product_id; END IF;
+    ELSIF v_item->>'type' = 'bundle' THEN
+      IF jsonb_typeof(v_item->'items') <> 'array' THEN RAISE EXCEPTION 'Isi paket bundling tidak valid'; END IF;
+      FOR v_sub IN SELECT value FROM jsonb_array_elements(v_item->'items') LOOP
+        v_product_id := v_sub->>'product_id';
+        IF COALESCE(v_product_id,'') = '' THEN RAISE EXCEPTION 'ID produk isi bundling tidak ditemukan'; END IF;
+        IF COALESCE(v_sub->>'qty','') !~ '^[1-9][0-9]{0,5}$' THEN
+          RAISE EXCEPTION 'Jumlah item bundling tidak valid; pemulihan stok dihentikan';
+        END IF;
+        v_sub_qty := (v_sub->>'qty')::integer * v_qty;
+        UPDATE public.products SET stock = COALESCE(stock,0) + v_sub_qty WHERE id::text = v_product_id;
+        IF NOT FOUND THEN RAISE EXCEPTION 'Produk bundling % tidak ditemukan', v_product_id; END IF;
+      END LOOP;
+    ELSE
+      RAISE EXCEPTION 'Tipe item pesanan tidak dikenal';
+    END IF;
+  END LOOP;
+
+  IF NULLIF(BTRIM(COALESCE(v_order.voucher_code,'')), '') IS NOT NULL THEN
+    UPDATE public.vouchers SET used_count = GREATEST(0, COALESCE(used_count,0)-1)
+     WHERE UPPER(code) = UPPER(v_order.voucher_code);
+  END IF;
+
+  v_points_delta := GREATEST(0,COALESCE(v_order.points_used,0))
+    - CASE WHEN COALESCE(v_order.points_granted,false)
+      THEN GREATEST(0,COALESCE(v_order.points_earned,0)) ELSE 0 END;
+
+  v_normalized_phone := REGEXP_REPLACE(COALESCE(v_order.customer_phone,''), '\D','','g');
+  IF v_normalized_phone LIKE '0%' THEN
+    v_normalized_phone := '62' || SUBSTRING(v_normalized_phone FROM 2);
+  ELSIF v_normalized_phone LIKE '8%' THEN
+    v_normalized_phone := '62' || v_normalized_phone;
+  END IF;
+  v_alt := CASE WHEN v_normalized_phone LIKE '62%' THEN '0'||SUBSTRING(v_normalized_phone FROM 3) ELSE v_normalized_phone END;
+
+  IF v_points_delta <> 0 THEN
+    IF NULLIF(v_normalized_phone,'') IS NULL THEN
+      RAISE EXCEPTION 'Nomor pelanggan tidak tersedia untuk pemulihan poin; audit manual diperlukan';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext(v_normalized_phone));
+    SELECT phone INTO v_customer_key
+      FROM public.customers
+     WHERE REGEXP_REPLACE(COALESCE(phone,''), '\D','','g') IN (v_normalized_phone,v_alt)
+     ORDER BY CASE WHEN REGEXP_REPLACE(COALESCE(phone,''), '\D','','g') = v_normalized_phone THEN 0 ELSE 1 END
+     LIMIT 1 FOR UPDATE;
+
+    IF FOUND THEN
+      IF v_points_delta < 0 AND COALESCE((SELECT points FROM public.customers WHERE phone = v_customer_key),0) < ABS(v_points_delta) THEN
+        RAISE EXCEPTION 'Saldo poin pelanggan sudah terpakai. Pemulihan poin otomatis dihentikan agar saldo tidak berubah diam-diam.';
+      END IF;
+      UPDATE public.customers SET points = COALESCE(points,0)+v_points_delta
+       WHERE phone = v_customer_key;
+    ELSE
+      IF v_points_delta < 0 THEN RAISE EXCEPTION 'Saldo pelanggan untuk pembalikan poin tidak ditemukan. Audit manual diperlukan.'; END IF;
+      INSERT INTO public.customers(name,phone,address,points)
+      VALUES(COALESCE(NULLIF(v_order.customer_name,''),'Pelanggan'),v_normalized_phone,COALESCE(v_order.customer_address,''),GREATEST(0,v_points_delta));
+    END IF;
+  END IF;
+
+  UPDATE public.orders SET status='Dibatalkan',assets_restored=true,points_granted=false
+   WHERE id::text = p_order_id;
+
+  RETURN jsonb_build_object('already_cancelled',false,'assets_restored',true);
+END;
+$$;
+
+-- Deletion is owner-only, requires MFA and an explicit confirmation. The old
+-- shared PIN is not an authorization factor and is no longer used.
+CREATE OR REPLACE FUNCTION public.delete_order_with_restore(p_order_id text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  v_order public.orders%ROWTYPE;
+BEGIN
+  IF NOT private.has_staff_permission('orders.delete') THEN
+    RAISE EXCEPTION 'Akses ditolak. Owner dengan MFA diperlukan untuk menghapus transaksi.';
+  END IF;
+
+  SELECT * INTO v_order FROM public.orders WHERE id::text=p_order_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Data pesanan tidak ditemukan'; END IF;
+
+  IF v_order.status <> 'Dibatalkan' THEN
+    PERFORM public.cancel_order_transaction(p_order_id);
+  ELSE
+    IF NOT COALESCE(v_order.assets_restored,false) THEN
+      RAISE EXCEPTION 'Pesanan lama berstatus batal tetapi pemulihan aset belum tercatat. Audit stok dan voucher sebelum menghapus.';
+    END IF;
+  END IF;
+
+  DELETE FROM public.orders WHERE id::text=p_order_id;
+  RETURN jsonb_build_object('ok',true,'deleted',true);
+END;
+$$;
+
+-- Retire old shared-PIN and UUID overloads so there is only one secure path.
+REVOKE ALL ON FUNCTION public.delete_order_with_restore(text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.delete_order_with_restore(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cancel_order_transaction(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_update_order_status(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_toggle_order_payment_status(uuid) FROM PUBLIC, anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_update_order_status(text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_toggle_order_payment_status(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cancel_order_transaction(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.delete_order_with_restore(text) FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.admin_update_order_status(text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_toggle_order_payment_status(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_order_transaction(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.delete_order_with_restore(text) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6. Append-only, value-minimizing admin audit trail
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  action text NOT NULL,
+  table_name text NOT NULL,
+  record_id text,
+  changed_fields text[] NOT NULL DEFAULT ARRAY[]::text[],
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS admin_audit_logs_created_at_idx
+  ON public.admin_audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS admin_audit_logs_actor_created_idx
+  ON public.admin_audit_logs(actor_id, created_at DESC);
+
+ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS admin_audit_owner_read ON public.admin_audit_logs;
+CREATE POLICY admin_audit_owner_read ON public.admin_audit_logs
+  FOR SELECT TO authenticated
+  USING ((SELECT private.has_staff_permission('audit.read')));
+
+CREATE OR REPLACE FUNCTION private.audit_admin_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_old jsonb := '{}'::jsonb;
+  v_new jsonb := '{}'::jsonb;
+  v_record_id text;
+  v_changed text[];
+BEGIN
+  -- Anonymous checkout and public product-request submission are not staff
+  -- actions. Never write customer field values into the audit trail.
+  IF auth.uid() IS NULL THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+  END IF;
+
+  IF TG_OP <> 'INSERT' THEN v_old := to_jsonb(OLD); END IF;
+  IF TG_OP <> 'DELETE' THEN v_new := to_jsonb(NEW); END IF;
+
+  SELECT COALESCE(array_agg(key ORDER BY key), ARRAY[]::text[])
+    INTO v_changed
+    FROM (
+      SELECT keys.key
+        FROM jsonb_object_keys(v_new) AS keys(key)
+       WHERE v_new -> keys.key IS DISTINCT FROM v_old -> keys.key
+      UNION
+      SELECT keys.key
+        FROM jsonb_object_keys(v_old) AS keys(key)
+       WHERE v_old -> keys.key IS DISTINCT FROM v_new -> keys.key
+    ) changed;
+
+  -- Customer records use phone as their primary key. Never copy that PII
+  -- into audit metadata; use a NULL record_id for customer rows.
+  v_record_id := CASE
+    WHEN TG_TABLE_NAME = 'customers' THEN NULL
+    ELSE COALESCE(
+      v_new ->> 'id', v_old ->> 'id',
+      v_new ->> 'user_id', v_old ->> 'user_id'
+    )
+  END;
+
+  INSERT INTO public.admin_audit_logs(actor_id, action, table_name, record_id, changed_fields)
+  VALUES ((SELECT auth.uid()), TG_OP, TG_TABLE_NAME, v_record_id, v_changed);
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION private.audit_admin_change() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS audit_products_changes ON public.products;
+CREATE TRIGGER audit_products_changes AFTER INSERT OR UPDATE OR DELETE ON public.products
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_bundles_changes ON public.bundles;
+CREATE TRIGGER audit_bundles_changes AFTER INSERT OR UPDATE OR DELETE ON public.bundles
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_tebus_changes ON public.tebus_murah;
+CREATE TRIGGER audit_tebus_changes AFTER INSERT OR UPDATE OR DELETE ON public.tebus_murah
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_vouchers_changes ON public.vouchers;
+CREATE TRIGGER audit_vouchers_changes AFTER INSERT OR UPDATE OR DELETE ON public.vouchers
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_orders_changes ON public.orders;
+CREATE TRIGGER audit_orders_changes AFTER INSERT OR UPDATE OR DELETE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_customers_changes ON public.customers;
+CREATE TRIGGER audit_customers_changes AFTER INSERT OR UPDATE OR DELETE ON public.customers
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_store_settings_changes ON public.store_settings;
+CREATE TRIGGER audit_store_settings_changes AFTER INSERT OR UPDATE OR DELETE ON public.store_settings
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_product_requests_changes ON public.product_requests;
+CREATE TRIGGER audit_product_requests_changes AFTER INSERT OR UPDATE OR DELETE ON public.product_requests
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_headlines_changes ON public.headlines;
+CREATE TRIGGER audit_headlines_changes AFTER INSERT OR UPDATE OR DELETE ON public.headlines
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_period_discounts_changes ON public.period_discounts;
+CREATE TRIGGER audit_period_discounts_changes AFTER INSERT OR UPDATE OR DELETE ON public.period_discounts
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+DROP TRIGGER IF EXISTS audit_store_headlines_changes ON public.store_headlines;
+CREATE TRIGGER audit_store_headlines_changes AFTER INSERT OR UPDATE OR DELETE ON public.store_headlines
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+-- Keep staff membership changes in the audit trail. The Edge Function also
+-- writes an explicit actor_id entry because service-role SQL has no auth.uid().
+DROP TRIGGER IF EXISTS audit_admin_users_changes ON public.admin_users;
+CREATE TRIGGER audit_admin_users_changes AFTER INSERT OR UPDATE OR DELETE ON public.admin_users
+FOR EACH ROW EXECUTE FUNCTION private.audit_admin_change();
+
+REVOKE ALL ON TABLE public.admin_audit_logs FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.admin_audit_logs TO authenticated;
+
+COMMIT;
+
+-- Verification after applying:
+-- 1. Existing admin is role owner and active; new records default to staff.
+-- 2. anon cannot read admin_users, orders, customers, audit logs or invoke admin RPCs.
+-- 3. staff can read catalogue and requests, create/update products and promotions,
+--    but cannot read orders/customers/reports/settings or delete products/promos.
+-- 4. manager can manage operations and read orders/customers, but cannot see finance,
+--    manage staff, change points, edit store settings or delete orders.
+-- 5. owner can access all features only with AAL2 for sensitive operations.
+-- 6. a staff/manager write with AAL1 is denied by RLS/RPC even if a UI button is forced.
+-- 7. audit logs contain actor/action/table/record/field names, never before/after PII values.
+ THEN
+      RAISE EXCEPTION 'Jumlah item pesanan tidak valid; pemulihan stok dihentikan';
+    END IF;
+    v_qty := (v_item->>'qty')::integer;
 
     IF COALESCE(v_item->>'type', CASE WHEN v_item ? 'productId' OR v_item ? 'product_id' THEN 'product' ELSE '' END) IN ('product','tebus') THEN
       v_product_id := COALESCE(v_item->>'productId', v_item->>'product_id');
