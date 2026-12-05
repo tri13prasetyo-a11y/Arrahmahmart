@@ -26,3 +26,5 @@
 - Hide HPP, order finance snapshots and raw item JSON from operational staff through column-level grants and owner-only RPCs.
 - Remove the shared transaction-delete PIN in development; owner plus MFA is required.
 - Add security operations documentation and security-contract regression tests. Database migrations and Edge Function deployment remain pending.
+- Add a final RLS policy allow-list migration that removes all legacy permissive policy overlaps before rebuilding explicit customer/staff permissions.
+- Restrict audit metadata so customer phone numbers are never stored as audit record identifiers.
